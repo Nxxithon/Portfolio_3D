@@ -4,6 +4,10 @@ import * as THREE from 'three';
 import type { AvatarExpression } from '../../data/portfolio';
 import { createFaceCanvasTexture } from './faceTexture';
 import {
+  assemblyProgressForCell,
+  computeAssemblyOffset,
+} from './voxelAssembly';
+import {
   buildVoxelCharacter,
   VOXEL_SIZE,
   type VoxelCell,
@@ -16,38 +20,86 @@ interface StylizedAvatarProps {
   reducedMotion: boolean;
 }
 
+const MAX_CHARACTER_VOXEL_Y = 33;
+const INTRO_DURATION = 1.65;
+
 function VoxelPart({
   cells,
+  baseVoxelY,
+  seedOffset,
   geometry,
   material,
+  reducedMotion,
 }: {
   cells: VoxelCell[];
+  baseVoxelY: number;
+  seedOffset: number;
   geometry: THREE.BoxGeometry;
   material: THREE.MeshStandardMaterial;
+  reducedMotion: boolean;
 }) {
   const meshRef = useRef<THREE.InstancedMesh>(null);
+  const settledRef = useRef(false);
+  const elapsedRef = useRef(0);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
 
   useLayoutEffect(() => {
     const mesh = meshRef.current;
     if (!mesh) return;
-    const dummy = new THREE.Object3D();
     const color = new THREE.Color();
 
     cells.forEach((cell, i) => {
+      const startProgress = reducedMotion ? 1 : 0;
+      const [ox, oy, oz] = computeAssemblyOffset(startProgress, seedOffset + i);
       dummy.position.set(
-        cell.x * VOXEL_SIZE,
-        cell.y * VOXEL_SIZE,
-        cell.z * VOXEL_SIZE
+        cell.x * VOXEL_SIZE + ox,
+        cell.y * VOXEL_SIZE + oy,
+        cell.z * VOXEL_SIZE + oz
       );
+      dummy.scale.setScalar(reducedMotion ? 1 : 0.25);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
       color.set(cell.color);
       mesh.setColorAt(i, color);
     });
 
+    settledRef.current = reducedMotion;
+    elapsedRef.current = 0;
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  }, [cells]);
+  }, [cells, dummy, reducedMotion, seedOffset]);
+
+  useFrame((_state, delta) => {
+    if (settledRef.current) return;
+    const mesh = meshRef.current;
+    if (!mesh) return;
+
+    elapsedRef.current += Math.min(delta, 0.05);
+    const globalT = Math.min(1, elapsedRef.current / INTRO_DURATION);
+
+    for (let i = 0; i < cells.length; i++) {
+      const cell = cells[i];
+      const localP = assemblyProgressForCell(
+        globalT,
+        baseVoxelY + cell.y,
+        MAX_CHARACTER_VOXEL_Y
+      );
+      const [ox, oy, oz] = computeAssemblyOffset(localP, seedOffset + i);
+      dummy.position.set(
+        cell.x * VOXEL_SIZE + ox,
+        cell.y * VOXEL_SIZE + oy,
+        cell.z * VOXEL_SIZE + oz
+      );
+      dummy.scale.setScalar(0.25 + 0.75 * localP);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    }
+
+    mesh.instanceMatrix.needsUpdate = true;
+    if (globalT >= 1) {
+      settledRef.current = true;
+    }
+  });
 
   return (
     <instancedMesh
@@ -61,8 +113,8 @@ function VoxelPart({
 
 /**
  * 3D Pixel (Voxel) Character built procedurally from Nxxithon's turnaround sheet.
- * Renders crisp MagicaVoxel-style instanced blocks with a razor-sharp pixel-art
- * dynamic face supporting Neutral, Warm Smile, Amused Smirk, and natural blinking.
+ * Materializes from a floating voxel cloud on load, with glossy studio lighting
+ * and a razor-sharp pixel-art dynamic face.
  */
 export function StylizedAvatar({
   expression,
@@ -75,6 +127,7 @@ export function StylizedAvatar({
   const headRef = useRef<THREE.Group>(null);
   const rightArmRef = useRef<THREE.Group>(null);
   const leftArmRef = useRef<THREE.Group>(null);
+  const faceMeshRef = useRef<THREE.Mesh>(null);
 
   const blinkStateRef = useRef({
     nextBlinkAt: 2.4,
@@ -89,7 +142,6 @@ export function StylizedAvatar({
     []
   );
 
-  // Slightly inset cube size creates subtle crisp voxel seam lines under studio light
   const voxelGeometry = useMemo(
     () => new THREE.BoxGeometry(VOXEL_SIZE * 0.96, VOXEL_SIZE * 0.96, VOXEL_SIZE * 0.96),
     []
@@ -98,8 +150,9 @@ export function StylizedAvatar({
   const voxelMaterial = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        roughness: 0.58,
-        metalness: 0.08,
+        roughness: 0.42,
+        metalness: 0.14,
+        envMapIntensity: 0.85,
       }),
     []
   );
@@ -120,8 +173,8 @@ export function StylizedAvatar({
         color: '#b8d9f8',
         transparent: true,
         opacity: 0.22,
-        roughness: 0.1,
-        metalness: 0.1,
+        roughness: 0.08,
+        metalness: 0.15,
       }),
     []
   );
@@ -144,8 +197,16 @@ export function StylizedAvatar({
     const dt = Math.min(delta, 0.05);
     const t = state.clock.elapsedTime;
 
+    // Fade in pixel face plane neatly as the head voxels finish assembling
+    if (faceMeshRef.current) {
+      const faceAlpha = reducedMotion
+        ? 1
+        : THREE.MathUtils.smoothstep(t, 0.85, 1.45);
+      faceMaterial.opacity = faceAlpha;
+    }
+
     // Periodic natural pixel blink
-    if (!reducedMotion) {
+    if (!reducedMotion && t > INTRO_DURATION) {
       const b = blinkStateRef.current;
       if (!b.blinking && t >= b.nextBlinkAt) {
         b.blinking = true;
@@ -166,12 +227,10 @@ export function StylizedAvatar({
       }
     }
 
-    // Gentle voxel breathing bob
     if (torsoRef.current && !reducedMotion) {
       torsoRef.current.position.y = Math.sin(t * 2.1) * 0.012;
     }
 
-    // Smooth body turn across scroll chapters
     if (rootRef.current) {
       const targetYaw =
         scrollProgress < 0.25
@@ -186,7 +245,6 @@ export function StylizedAvatar({
       );
     }
 
-    // Pointer-tracking voxel head gaze
     if (headRef.current) {
       const targetYaw = reducedMotion
         ? 0
@@ -206,7 +264,6 @@ export function StylizedAvatar({
       );
     }
 
-    // Subtle arm idle swing
     if (rightArmRef.current && !reducedMotion) {
       rightArmRef.current.rotation.x = Math.sin(t * 1.6) * 0.05;
       rightArmRef.current.rotation.z = -0.05;
@@ -232,62 +289,71 @@ export function StylizedAvatar({
         document.body.style.cursor = '';
       }}
     >
-      {/* Lower body: loafers + relaxed denim */}
       <VoxelPart
         cells={parts.legs}
+        baseVoxelY={0}
+        seedOffset={100}
         geometry={voxelGeometry}
         material={voxelMaterial}
+        reducedMotion={reducedMotion}
       />
 
-      {/* Upper body breathing group */}
       <group ref={torsoRef}>
         <VoxelPart
           cells={parts.torso}
+          baseVoxelY={0}
+          seedOffset={400}
           geometry={voxelGeometry}
           material={voxelMaterial}
+          reducedMotion={reducedMotion}
         />
 
-        {/* Right Arm (-X) */}
         <group
           ref={rightArmRef}
           position={[-4.6 * VOXEL_SIZE, 21.5 * VOXEL_SIZE, 0]}
         >
           <VoxelPart
             cells={parts.rightArm}
+            baseVoxelY={21}
+            seedOffset={900}
             geometry={voxelGeometry}
             material={voxelMaterial}
+            reducedMotion={reducedMotion}
           />
         </group>
 
-        {/* Left Arm (+X, subtly resting near messenger bag strap) */}
         <group
           ref={leftArmRef}
           position={[4.6 * VOXEL_SIZE, 21.5 * VOXEL_SIZE, 0]}
         >
           <VoxelPart
             cells={parts.leftArm}
+            baseVoxelY={21}
+            seedOffset={1100}
             geometry={voxelGeometry}
             material={voxelMaterial}
+            reducedMotion={reducedMotion}
           />
         </group>
 
-        {/* Head gaze-tracking group */}
         <group ref={headRef} position={[0, 24.5 * VOXEL_SIZE, 0]}>
           <VoxelPart
             cells={parts.head}
+            baseVoxelY={24}
+            seedOffset={1400}
             geometry={voxelGeometry}
             material={voxelMaterial}
+            reducedMotion={reducedMotion}
           />
 
-          {/* Razor-sharp 32x32 pixel-art face overlay on front of voxel head */}
           <mesh
+            ref={faceMeshRef}
             position={[0, 3.0 * VOXEL_SIZE, 3.51 * VOXEL_SIZE]}
             material={faceMaterial}
           >
             <planeGeometry args={[6.8 * VOXEL_SIZE, 6.2 * VOXEL_SIZE]} />
           </mesh>
 
-          {/* Subtle tinted glass lenses inside the 3D voxel glasses frames */}
           <mesh
             position={[-2 * VOXEL_SIZE, 3 * VOXEL_SIZE, 3.92 * VOXEL_SIZE]}
             material={lensMaterial}

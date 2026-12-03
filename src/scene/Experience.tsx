@@ -1,9 +1,12 @@
 import { Component, type ReactNode, useMemo } from 'react';
 import { Canvas } from '@react-three/fiber';
+import { Environment, Lightformer } from '@react-three/drei';
 import { PORTFOLIO, type AvatarExpression } from '../data/portfolio';
 import { CameraRig } from './CameraRig';
+import { PostEffects } from './PostEffects';
 import { StylizedAvatar } from './character/StylizedAvatar';
 import { Atmosphere } from './world/Atmosphere';
+import { BackgroundSculptures } from './world/BackgroundSculptures';
 import { VoxelDiorama } from './world/VoxelDiorama';
 import { FloatingCodePane } from './world/FloatingCodePane';
 import { ProjectMonoliths } from './world/ProjectMonoliths';
@@ -129,34 +132,60 @@ export function Experience({
           camera={{ fov: 38, near: 0.1, far: 80, position: [-0.85, 1.38, 3.35] }}
           gl={{ antialias: true, powerPreference: 'high-performance' }}
         >
-          <fog attach="fog" args={['#0e1524', 7.5, 22]} />
+          <fog attach="fog" args={['#0d1424', 9.5, 26]} />
+
+          {/* Procedural studio HDR environment reflections (zero network assets) */}
+          <Environment resolution={128}>
+            <Lightformer
+              form="rect"
+              intensity={2.2}
+              color="#9ec1e3"
+              position={[4, 3, 2]}
+              scale={[6, 3, 1]}
+              target={[0, 1.2, 0]}
+            />
+            <Lightformer
+              form="rect"
+              intensity={2.0}
+              color="#f2c6a0"
+              position={[-4, 2.5, -2]}
+              scale={[5, 2.5, 1]}
+              target={[0, 1.2, 0]}
+            />
+            <Lightformer
+              form="ring"
+              intensity={1.2}
+              color="#dceafe"
+              position={[0, 5, 0]}
+              rotation={[Math.PI / 2, 0, 0]}
+              scale={4}
+            />
+          </Environment>
 
           {/* Crisp studio lighting rig tuned for 3D voxel depth */}
-          <hemisphereLight args={['#a9ccf0', '#2a221d', 0.85]} />
+          <hemisphereLight args={['#a9ccf0', '#2a221d', 0.75]} />
           <directionalLight
             position={[3.0, 4.8, 3.6]}
-            intensity={1.95}
+            intensity={1.85}
             color="#fff4e6"
             castShadow
             shadow-mapSize={[1024, 1024]}
             shadow-bias={-0.0005}
           />
-          {/* Warm amber rim light separating dark hair & sweater from backdrop */}
           <directionalLight
             position={[-2.8, 2.8, -2.6]}
-            intensity={1.55}
+            intensity={1.45}
             color="#f2c6a0"
           />
-          {/* Cool sky-blue fill & bounce light */}
           <pointLight
             position={[1.8, 1.9, -1.0]}
-            intensity={2.8}
+            intensity={2.4}
             distance={9}
             color="#9ec1e3"
           />
           <pointLight
             position={[-0.85, 0.7, -0.5]}
-            intensity={1.4}
+            intensity={1.2}
             distance={4}
             color="#9ec1e3"
           />
@@ -169,6 +198,11 @@ export function Experience({
           />
 
           <Atmosphere
+            scrollProgress={scrollProgress}
+            reducedMotion={reducedMotion}
+          />
+
+          <BackgroundSculptures
             scrollProgress={scrollProgress}
             reducedMotion={reducedMotion}
           />
@@ -196,6 +230,8 @@ export function Experience({
             onSelectProject={onSelectProject}
             reducedMotion={reducedMotion}
           />
+
+          <PostEffects reducedMotion={reducedMotion} />
         </Canvas>
       </div>
     </SceneErrorBoundary>

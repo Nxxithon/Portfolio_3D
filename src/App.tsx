@@ -8,6 +8,7 @@ import {
 import { AmbientAudioController } from './audio/ambientAudio';
 import { Experience } from './scene/Experience';
 import { getChapterIndex } from './scene/cameraMath';
+import { setScrollVelocity } from './scene/motionStore';
 import { Preloader } from './components/Preloader';
 import { CustomCursor } from './components/CustomCursor';
 import { NavigationHud } from './components/NavigationHud';
@@ -68,7 +69,10 @@ export function App() {
       smoothWheel: true,
     });
     lenisRef.current = lenis;
-    lenis.on('scroll', updateProgress);
+    lenis.on('scroll', (e: { velocity: number }) => {
+      setScrollVelocity(e.velocity);
+      updateProgress();
+    });
 
     let raf = 0;
     const loop = (time: number) => {

@@ -196,12 +196,6 @@ export function Atmosphere({ scrollProgress, reducedMotion }: AtmosphereProps) {
         />
       </mesh>
 
-      {/* Subtle distant horizon grid for spatial depth */}
-      <gridHelper
-        args={[24, 32, '#28415e', '#131d2d']}
-        position={[0, -0.42, -1.5]}
-      />
-
       {/* Floating 3D Pixel Embers */}
       <instancedMesh
         ref={embersRef}

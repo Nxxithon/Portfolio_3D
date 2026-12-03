@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { computeCameraPose } from './cameraMath';
+import { decayScrollVelocity } from './motionStore';
 
 interface CameraRigProps {
   scrollProgress: number;
@@ -24,16 +25,24 @@ export function CameraRig({
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
+    decayScrollVelocity(dt);
+
     const isMobile = size.width < 768;
     const pose = computeCameraPose(scrollProgress, focusedProjectIndex, isMobile);
 
-    const parallaxX = reducedMotion ? 0 : state.pointer.x * 0.22;
-    const parallaxY = reducedMotion ? 0 : state.pointer.y * 0.12;
+    // Smooth cinematic intro dolly-in over the first 1.9 seconds
+    const t = state.clock.elapsedTime;
+    const introDolly = reducedMotion
+      ? 0
+      : Math.max(0, 1 - Math.min(1, t / 1.9)) ** 3 * 0.92;
+
+    const parallaxX = reducedMotion ? 0 : state.pointer.x * 0.24;
+    const parallaxY = reducedMotion ? 0 : state.pointer.y * 0.14;
 
     desiredPos.current.set(
       pose.position[0] + parallaxX,
-      pose.position[1] + parallaxY,
-      pose.position[2]
+      pose.position[1] + parallaxY + introDolly * 0.18,
+      pose.position[2] + introDolly
     );
     desiredTarget.current.set(
       pose.target[0],
@@ -47,9 +56,8 @@ export function CameraRig({
     camera.lookAt(targetRef.current);
 
     // Throttled camera telemetry for the programmer HUD (~8Hz)
-    const now = state.clock.elapsedTime;
-    if (onCameraTelemetry && now - lastTelemetryAt.current > 0.12) {
-      lastTelemetryAt.current = now;
+    if (onCameraTelemetry && t - lastTelemetryAt.current > 0.12) {
+      lastTelemetryAt.current = t;
       onCameraTelemetry([
         camera.position.x,
         camera.position.y,

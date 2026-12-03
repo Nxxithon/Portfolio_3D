@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest';
+import {
+  EXPRESSION_META,
+  EXPRESSION_ORDER,
+  PORTFOLIO,
+} from './portfolio';
+
+describe('PORTFOLIO data model', () => {
+  it('defines 4 unique showcase projects with distinct shader variants', () => {
+    expect(PORTFOLIO.projects).toHaveLength(4);
+    const ids = new Set(PORTFOLIO.projects.map((p) => p.id));
+    const variants = new Set(PORTFOLIO.projects.map((p) => p.shaderVariant));
+    expect(ids.size).toBe(4);
+    expect(variants).toEqual(new Set([0, 1, 2, 3]));
+  });
+
+  it('covers all three turnaround expressions in EXPRESSION_META', () => {
+    expect(EXPRESSION_ORDER).toEqual(['neutral', 'warmSmile', 'amusedSmirk']);
+    for (const key of EXPRESSION_ORDER) {
+      expect(EXPRESSION_META[key].label.length).toBeGreaterThan(0);
+      expect(EXPRESSION_META[key].command).toContain(key);
+    }
+  });
+
+  it('links to the Nxxithon Portfolio_3D GitHub repository', () => {
+    const repoLink = PORTFOLIO.links.find((l) =>
+      l.href.includes('github.com/Nxxithon/Portfolio_3D')
+    );
+    expect(repoLink).toBeDefined();
+  });
+});

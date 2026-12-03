@@ -3,15 +3,19 @@ import {
   EXPRESSION_META,
   EXPRESSION_ORDER,
   PORTFOLIO,
+  PROJECT_CATEGORIES,
 } from './portfolio';
 
 describe('PORTFOLIO data model', () => {
-  it('defines 4 unique showcase projects with distinct shader variants', () => {
+  it('defines 4 unique showcase projects with distinct shader variants and valid categories', () => {
     expect(PORTFOLIO.projects).toHaveLength(4);
     const ids = new Set(PORTFOLIO.projects.map((p) => p.id));
     const variants = new Set(PORTFOLIO.projects.map((p) => p.shaderVariant));
     expect(ids.size).toBe(4);
     expect(variants).toEqual(new Set([0, 1, 2, 3]));
+    for (const p of PORTFOLIO.projects) {
+      expect(PROJECT_CATEGORIES).toContain(p.category);
+    }
   });
 
   it('covers all three turnaround expressions in EXPRESSION_META', () => {

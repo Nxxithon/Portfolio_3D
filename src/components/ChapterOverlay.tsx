@@ -1,100 +1,149 @@
+import { useMemo } from 'react';
 import {
   PORTFOLIO,
+  PROJECT_CATEGORIES,
   type AvatarExpression,
+  type ProjectCategory,
 } from '../data/portfolio';
 import { ExpressionSwitcher } from './ExpressionSwitcher';
 
 interface ChapterOverlayProps {
   activeChapter: number;
+  activeCategory: ProjectCategory;
   expression: AvatarExpression;
   hoveredProjectId: string | null;
   activeProjectId: string | null;
+  onCategoryChange: (cat: ProjectCategory) => void;
   onExpressionChange: (next: AvatarExpression) => void;
   onHoverProject: (id: string | null) => void;
   onSelectProject: (id: string) => void;
+  onJumpToProjects: () => void;
 }
 
 export function ChapterOverlay({
   activeChapter,
+  activeCategory,
   expression,
-  hoveredProjectId,
-  activeProjectId,
+  onCategoryChange,
   onExpressionChange,
   onHoverProject,
   onSelectProject,
+  onJumpToProjects,
 }: ChapterOverlayProps) {
+  const filteredProjects = useMemo(() => {
+    if (activeCategory === 'All') return PORTFOLIO.projects;
+    return PORTFOLIO.projects.filter((p) => p.category === activeCategory);
+  }, [activeCategory]);
+
+  const countFor = (cat: ProjectCategory) =>
+    cat === 'All'
+      ? PORTFOLIO.projects.length
+      : PORTFOLIO.projects.filter((p) => p.category === cat).length;
+
   return (
     <main className="scroll-track">
-      {/* Chapter 1: Hero */}
+      {/* Chapter 0: Index Courtyard (Unseen serif-italic + sans composition) */}
       <section id="chapter-0" className="chapter-section">
         <div
           className={`chapter-content ${activeChapter === 0 ? 'active' : ''}`}
-          style={{ maxWidth: '560px' }}
+          style={{ maxWidth: '520px' }}
         >
-          <h1 className="display-title">{PORTFOLIO.name}</h1>
-          <p
-            className="body-copy"
-            style={{ marginTop: '1.15rem', color: 'var(--text-primary)' }}
+          <h1 className="hero-headline">
+            <span className="hero-italic">Engineering the</span>
+            <span className="hero-sans">unexpected</span>
+          </h1>
+          <p className="body-copy" style={{ marginTop: '1.15rem' }}>
+            {PORTFOLIO.role} — {PORTFOLIO.tagline}
+          </p>
+          <button
+            type="button"
+            className="unseen-cta-pill interactive"
+            onClick={onJumpToProjects}
           >
-            {PORTFOLIO.role}
-          </p>
-          <p className="body-copy" style={{ marginTop: '0.6rem' }}>
-            {PORTFOLIO.tagline}
-          </p>
-          <p
-            className="mono-data"
-            style={{ marginTop: '1.8rem', color: 'var(--accent-shirt)' }}
-          >
-            scroll to navigate · click avatar to switch mood
-          </p>
+            <span>View selected work</span>
+            <span aria-hidden="true">↘</span>
+          </button>
         </div>
       </section>
 
-      {/* Chapter 2: Selected Works */}
-      <section id="chapter-1" className="chapter-section">
+      {/* Chapter 1: Selected Projects (Unseen Colonnade Hall + Pill Filter Bar + 2-Column Showcase) */}
+      <section id="chapter-1" className="chapter-section projects-hall">
         <div
-          className={`chapter-content ${activeChapter === 1 ? 'active' : ''}`}
-          style={{ maxWidth: '420px' }}
+          className={`projects-shell chapter-content ${
+            activeChapter === 1 ? 'active' : ''
+          }`}
         >
-          <h2 className="section-heading">Selected Works</h2>
-          <p className="body-copy" style={{ marginTop: '0.85rem' }}>
-            Click any 3D monolith in the scene or pick a build below to inspect
-            architecture and shaders.
-          </p>
-          <div className="works-list interactive">
-            {PORTFOLIO.projects.map((project) => {
-              const isHighlighted =
-                hoveredProjectId === project.id ||
-                activeProjectId === project.id;
+          <h2 className="display-title">Selected Projects</h2>
+
+          <div
+            className="filter-pill-bar interactive"
+            role="tablist"
+            aria-label="Filter projects by discipline"
+          >
+            {PROJECT_CATEGORIES.map((cat) => {
+              const active = activeCategory === cat;
               return (
                 <button
-                  key={project.id}
+                  key={cat}
                   type="button"
-                  className={`work-row ${isHighlighted ? 'active' : ''}`}
-                  onMouseEnter={() => onHoverProject(project.id)}
-                  onMouseLeave={() => onHoverProject(null)}
-                  onClick={() => onSelectProject(project.id)}
+                  role="tab"
+                  aria-selected={active}
+                  className={`filter-pill ${active ? 'active' : ''}`}
+                  onClick={() => onCategoryChange(cat)}
                 >
-                  <div>
-                    <div className="work-row-title">{project.title}</div>
-                    <div className="work-row-meta">{project.role}</div>
-                  </div>
-                  <span className="work-row-meta">{project.year}</span>
+                  {cat}
+                  <sup>{countFor(cat)}</sup>
                 </button>
               );
             })}
           </div>
+
+          <div className="unseen-projects-grid interactive">
+            {filteredProjects.map((project) => (
+              <button
+                key={project.id}
+                type="button"
+                className="unseen-project-card"
+                onMouseEnter={() => onHoverProject(project.id)}
+                onMouseLeave={() => onHoverProject(null)}
+                onClick={() => onSelectProject(project.id)}
+              >
+                <div
+                  className="unseen-project-preview"
+                  style={{
+                    background: `radial-gradient(circle at 52% 45%, ${project.accentColor}, ${project.secondaryColor} 78%)`,
+                  }}
+                >
+                  <span className="unseen-preview-tag">
+                    {project.stack.slice(0, 2).join(' · ')}
+                  </span>
+                  <span className="unseen-preview-tag">{project.year}</span>
+                </div>
+
+                <div className="unseen-project-caption">
+                  <div>
+                    <div className="unseen-project-title">{project.title}</div>
+                    <div className="unseen-project-role">{project.role}</div>
+                  </div>
+                  <span className="unseen-arrow" aria-hidden="true">
+                    ↘
+                  </span>
+                </div>
+              </button>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* Chapter 3: About & Expression Control */}
+      {/* Chapter 2: About & Craft (Close-up of Voxel Avatar + Live-Typing scene.ts Panel) */}
       <section id="chapter-2" className="chapter-section">
         <div
-          className={`chapter-content ${activeChapter === 2 ? 'active' : ''}`}
-          style={{ maxWidth: '520px' }}
+          className={`about-editorial-panel chapter-content ${
+            activeChapter === 2 ? 'active' : ''
+          }`}
         >
           <h2 className="section-heading">About & Craft</h2>
-          <p className="body-copy" style={{ marginTop: '1rem' }}>
+          <p className="body-copy" style={{ marginTop: '0.9rem' }}>
             {PORTFOLIO.bio}
           </p>
 
@@ -114,14 +163,16 @@ export function ChapterOverlay({
         </div>
       </section>
 
-      {/* Chapter 4: Contact */}
+      {/* Chapter 3: Contact */}
       <section id="chapter-3" className="chapter-section">
         <div
-          className={`chapter-content ${activeChapter === 3 ? 'active' : ''}`}
-          style={{ maxWidth: '580px' }}
+          className={`about-editorial-panel chapter-content ${
+            activeChapter === 3 ? 'active' : ''
+          }`}
+          style={{ maxWidth: '560px' }}
         >
-          <h2 className="section-heading">Let&apos;s Build Something Memorable</h2>
-          <p className="body-copy" style={{ marginTop: '1rem' }}>
+          <h2 className="section-heading">Let&apos;s Create Together</h2>
+          <p className="body-copy" style={{ marginTop: '0.9rem' }}>
             Open for creative engineering, interactive WebGL experiences, and
             frontend architecture collaborations.
           </p>
@@ -136,20 +187,7 @@ export function ChapterOverlay({
                 className="cta-link"
               >
                 <span>{link.label}</span>
-                <svg
-                  width="13"
-                  height="13"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <line x1="7" y1="17" x2="17" y2="7" />
-                  <polyline points="7 7 17 7 17 17" />
-                </svg>
+                <span aria-hidden="true">↘</span>
               </a>
             ))}
           </div>

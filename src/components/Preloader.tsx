@@ -12,7 +12,7 @@ export function Preloader({ onReady }: PreloaderProps) {
   useEffect(() => {
     let frame = 0;
     const start = performance.now();
-    const duration = 720;
+    const duration = 680;
 
     const tick = (now: number) => {
       const pct = Math.min(100, Math.round(((now - start) / duration) * 100));
@@ -31,8 +31,9 @@ export function Preloader({ onReady }: PreloaderProps) {
 
   return (
     <div className={`preloader ${done ? 'done' : ''}`} aria-hidden={done}>
-      <div className="mono-data" style={{ color: 'var(--text-primary)' }}>
-        {PORTFOLIO.handle} // initializing WebGL scene
+      <div className="unseen-wordmark" style={{ pointerEvents: 'none' }}>
+        <span className="unseen-wordmark-sans">{PORTFOLIO.handle}</span>
+        <span className="unseen-wordmark-serif">studio®</span>
       </div>
       <div className="preloader-bar">
         <div className="preloader-fill" style={{ width: `${progress}%` }} />

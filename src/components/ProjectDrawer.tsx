@@ -28,10 +28,7 @@ export function ProjectDrawer({ project, onClose }: ProjectDrawerProps) {
       aria-label={project.title}
       onClick={onClose}
     >
-      <aside
-        className="drawer-panel"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <aside className="drawer-panel" onClick={(e) => e.stopPropagation()}>
         <div
           style={{
             display: 'flex',
@@ -41,7 +38,7 @@ export function ProjectDrawer({ project, onClose }: ProjectDrawerProps) {
           }}
         >
           <span className="mono-data" style={{ color: 'var(--accent-skin)' }}>
-            {project.role} · {project.year}
+            {project.category} · {project.year}
           </span>
           <button
             type="button"
@@ -53,23 +50,32 @@ export function ProjectDrawer({ project, onClose }: ProjectDrawerProps) {
           </button>
         </div>
 
-        <h3 className="section-heading" style={{ fontSize: 'clamp(1.7rem, 3vw, 2.4rem)' }}>
+        <h3
+          className="section-heading"
+          style={{ fontSize: 'clamp(1.7rem, 3vw, 2.35rem)' }}
+        >
           {project.title}
         </h3>
 
-        <p className="body-copy" style={{ color: 'var(--text-primary)' }}>
+        <p className="body-copy" style={{ color: 'var(--text-ink)' }}>
           {project.summary}
         </p>
 
         <div>
-          <div className="mono-data" style={{ color: 'var(--text-muted)', marginBottom: '0.5rem' }}>
+          <div
+            className="mono-data"
+            style={{ color: 'var(--text-muted)', marginBottom: '0.45rem' }}
+          >
             engineering_challenge
           </div>
           <p className="body-copy">{project.challenge}</p>
         </div>
 
         <div>
-          <div className="mono-data" style={{ color: 'var(--text-muted)', marginBottom: '0.6rem' }}>
+          <div
+            className="mono-data"
+            style={{ color: 'var(--text-muted)', marginBottom: '0.55rem' }}
+          >
             stack
           </div>
           <div className="stack-tags">
@@ -81,14 +87,18 @@ export function ProjectDrawer({ project, onClose }: ProjectDrawerProps) {
           </div>
         </div>
 
-        <div className="contact-links" style={{ marginTop: 'auto', paddingTop: '1rem' }}>
+        <div
+          className="contact-links"
+          style={{ marginTop: 'auto', paddingTop: '1rem' }}
+        >
           <a
             href={project.repoUrl}
             target="_blank"
             rel="noreferrer"
             className="cta-link"
           >
-            source_code
+            <span>source_code</span>
+            <span aria-hidden="true">↘</span>
           </a>
           <a
             href={project.liveUrl}
@@ -96,7 +106,8 @@ export function ProjectDrawer({ project, onClose }: ProjectDrawerProps) {
             rel="noreferrer"
             className="cta-link"
           >
-            open_build
+            <span>open_build</span>
+            <span aria-hidden="true">↘</span>
           </a>
         </div>
       </aside>

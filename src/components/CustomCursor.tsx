@@ -5,6 +5,10 @@ interface CustomCursorProps {
   reducedMotion: boolean;
 }
 
+/**
+ * Unseen-inspired inertia-damped thin dark cursor ring that stretches subtly
+ * along velocity direction and hides cleanly when hovering project thumbnails.
+ */
 export function CustomCursor({ label, reducedMotion }: CustomCursorProps) {
   const cursorRef = useRef<HTMLDivElement>(null);
   const [enabled, setEnabled] = useState(false);
@@ -27,10 +31,18 @@ export function CustomCursor({ label, reducedMotion }: CustomCursorProps) {
     };
 
     const animate = () => {
-      currentX += (targetX - currentX) * 0.2;
-      currentY += (targetY - currentY) * 0.2;
+      const dx = targetX - currentX;
+      const dy = targetY - currentY;
+      currentX += dx * 0.18;
+      currentY += dy * 0.18;
+
+      const speed = Math.min(28, Math.hypot(dx, dy));
+      const stretch = 1 + speed * 0.012;
+      const squash = 1 / Math.sqrt(stretch);
+      const angle = Math.atan2(dy, dx) * (180 / Math.PI);
+
       if (cursorRef.current) {
-        cursorRef.current.style.transform = `translate3d(${currentX}px, ${currentY}px, 0)`;
+        cursorRef.current.style.transform = `translate3d(${currentX}px, ${currentY}px, 0) rotate(${angle}deg) scale(${stretch}, ${squash})`;
       }
       raf = requestAnimationFrame(animate);
     };
@@ -50,8 +62,6 @@ export function CustomCursor({ label, reducedMotion }: CustomCursorProps) {
       ref={cursorRef}
       className={`custom-cursor ${label ? 'expanded' : ''}`}
       aria-hidden="true"
-    >
-      {label ? <span className="custom-cursor-label">{label}</span> : null}
-    </div>
+    />
   );
 }

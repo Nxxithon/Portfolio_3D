@@ -6,25 +6,25 @@ export interface CameraPose {
 }
 
 const CHAPTER_WAYPOINTS: ReadonlyArray<CameraPose> = [
-  // 0: Hero — full-figure 3/4 framing of Nxxithon's avatar on the right-center
+  // 0: Index Courtyard — frames sunlit stepped stairs, voxel avatar, pearl sphere & live code panel between side colonnades
   {
-    position: [-0.85, 1.38, 3.35],
-    target: [-0.28, 1.12, 0],
+    position: [-0.25, 1.42, 4.15],
+    target: [0.05, 1.18, -0.35],
   },
-  // 1: Selected Works — wider curved gallery view showing all 4 monoliths behind/around
+  // 1: Selected Projects Hall — glides down the symmetrical rounded-arch colonnade aisle
   {
-    position: [0.0, 1.78, 2.35],
-    target: [0.0, 1.42, -2.6],
+    position: [0.0, 1.68, 1.25],
+    target: [0.0, 1.48, -4.6],
   },
-  // 2: About & Craft — close-up 3/4 portrait with holographic code pane beside avatar
+  // 2: About & Craft — close 3/4 portrait of Nxxithon's voxel character + live-typing scene.ts panel
   {
-    position: [0.95, 1.54, 1.82],
-    target: [0.22, 1.44, -0.15],
+    position: [0.85, 1.56, 2.05],
+    target: [0.35, 1.44, -0.22],
   },
-  // 3: Contact — wide atmospheric studio outro
+  // 3: Contact — serene wide architectural courtyard & rippling water vista
   {
-    position: [-1.4, 1.65, 3.85],
-    target: [0.15, 1.15, -0.4],
+    position: [-1.15, 1.58, 4.35],
+    target: [0.1, 1.18, -0.6],
   },
 ];
 
@@ -55,7 +55,7 @@ export function computeCameraPose(
   focusedProjectIndex: number | null,
   isMobile: boolean
 ): CameraPose {
-  const mobileZOffset = isMobile ? 1.15 : 0;
+  const mobileZOffset = isMobile ? 1.25 : 0;
 
   if (
     focusedProjectIndex !== null &&
@@ -65,11 +65,11 @@ export function computeCameraPose(
   ) {
     const [mx, my, mz] = MONOLITH_POSITIONS[focusedProjectIndex];
     const angle = Math.atan2(mx, -mz);
-    const dist = 2.05 + mobileZOffset * 0.65;
+    const dist = 2.45 + mobileZOffset * 0.65;
     return {
       position: [
-        mx - Math.sin(angle) * dist * 0.35 - (isMobile ? 0 : 0.35),
-        my + 0.04,
+        mx - Math.sin(angle) * dist * 0.32 - (isMobile ? 0 : 0.42),
+        my + 0.02,
         mz + Math.cos(angle) * dist,
       ],
       target: [mx, my, mz],

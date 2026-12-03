@@ -4,6 +4,7 @@ import {
   EXPRESSION_ORDER,
   PORTFOLIO,
   type AvatarExpression,
+  type ProjectCategory,
 } from './data/portfolio';
 import { AmbientAudioController } from './audio/ambientAudio';
 import { Experience } from './scene/Experience';
@@ -18,18 +19,18 @@ import { ProjectDrawer } from './components/ProjectDrawer';
 export function App() {
   const [scrollProgress, setScrollProgress] = useState(0);
   const [expression, setExpression] = useState<AvatarExpression>('neutral');
+  const [activeCategory, setActiveCategory] = useState<ProjectCategory>('All');
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [hoveredProjectId, setHoveredProjectId] = useState<string | null>(null);
   const [audioEnabled, setAudioEnabled] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [cameraCoords, setCameraCoords] = useState<[number, number, number]>([
-    -0.85, 1.38, 3.35,
+    0.0, 1.38, 3.85,
   ]);
 
   const lenisRef = useRef<Lenis | null>(null);
   const audioRef = useRef<AmbientAudioController | null>(null);
 
-  // Detect prefers-reduced-motion
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -39,14 +40,12 @@ export function App() {
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  // Initialize procedural Web Audio controller
   useEffect(() => {
     const controller = new AmbientAudioController();
     audioRef.current = controller;
     return () => controller.dispose();
   }, []);
 
-  // Initialize Lenis smooth scrolling
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
@@ -136,13 +135,18 @@ export function App() {
     }
   }, []);
 
+  const handleCategoryChange = useCallback((cat: ProjectCategory) => {
+    audioRef.current?.playHoverTick();
+    setActiveCategory(cat);
+  }, []);
+
   const handleToggleAudio = useCallback(() => {
     if (!audioRef.current) return;
     const next = audioRef.current.toggle();
     setAudioEnabled(next);
   }, []);
 
-  const cursorLabel = hoveredProjectId ? 'inspect' : null;
+  const cursorLabel = hoveredProjectId ? 'hide' : null;
 
   return (
     <>
@@ -151,6 +155,7 @@ export function App() {
 
       <Experience
         scrollProgress={scrollProgress}
+        activeCategory={activeCategory}
         expression={expression}
         activeProjectId={activeProjectId}
         hoveredProjectId={hoveredProjectId}
@@ -161,8 +166,6 @@ export function App() {
         onCameraTelemetry={setCameraCoords}
       />
 
-      <div className="editorial-scrim" aria-hidden="true" />
-
       <NavigationHud
         activeChapter={activeChapter}
         scrollProgress={scrollProgress}
@@ -170,19 +173,23 @@ export function App() {
         cameraCoords={cameraCoords}
         onJumpChapter={handleJumpChapter}
         onToggleAudio={handleToggleAudio}
+        onCycleExpression={handleCycleExpression}
       />
 
       <ChapterOverlay
         activeChapter={activeChapter}
+        activeCategory={activeCategory}
         expression={expression}
         hoveredProjectId={hoveredProjectId}
         activeProjectId={activeProjectId}
+        onCategoryChange={handleCategoryChange}
         onExpressionChange={(next) => {
           audioRef.current?.playHoverTick();
           setExpression(next);
         }}
         onHoverProject={handleHoverProject}
         onSelectProject={handleSelectProject}
+        onJumpToProjects={() => handleJumpChapter(1)}
       />
 
       <ProjectDrawer project={activeProject} onClose={handleCloseDrawer} />

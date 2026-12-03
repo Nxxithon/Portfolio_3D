@@ -7,13 +7,14 @@ interface NavigationHudProps {
   cameraCoords: [number, number, number];
   onJumpChapter: (chapterIndex: number) => void;
   onToggleAudio: () => void;
+  onCycleExpression: () => void;
 }
 
 const CHAPTER_LINKS = [
-  { label: '~/intro', index: 0 },
-  { label: '~/works', index: 1 },
-  { label: '~/about', index: 2 },
-  { label: '~/contact', index: 3 },
+  { label: 'Index', index: 0 },
+  { label: 'Projects', index: 1 },
+  { label: 'About', index: 2 },
+  { label: 'Contact', index: 3 },
 ];
 
 export function NavigationHud({
@@ -23,6 +24,7 @@ export function NavigationHud({
   cameraCoords,
   onJumpChapter,
   onToggleAudio,
+  onCycleExpression,
 }: NavigationHudProps) {
   const [cx, cy, cz] = cameraCoords;
 
@@ -31,66 +33,74 @@ export function NavigationHud({
       <header className="hud-top">
         <button
           type="button"
-          className="brand-mark"
+          className="unseen-wordmark"
           onClick={() => onJumpChapter(0)}
-          aria-label="Scroll to top"
+          aria-label="Scroll to Index"
         >
-          <span className="status-dot" />
-          <span>{PORTFOLIO.handle}</span>
+          <span className="unseen-wordmark-sans">{PORTFOLIO.handle}</span>
+          <span className="unseen-wordmark-serif">studio®</span>
         </button>
 
-        <nav className="hud-nav" aria-label="Portfolio sections">
-          {CHAPTER_LINKS.map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              className={`hud-nav-btn ${activeChapter === item.index ? 'active' : ''}`}
-              onClick={() => onJumpChapter(item.index)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </nav>
+        <div className="hud-right-cluster">
+          <nav className="hud-nav" aria-label="Portfolio sections">
+            {CHAPTER_LINKS.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                className={`hud-nav-btn ${activeChapter === item.index ? 'active' : ''}`}
+                onClick={() => onJumpChapter(item.index)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
 
-        <button
-          type="button"
-          className={`hud-pill ${audioEnabled ? 'active' : ''}`}
-          onClick={onToggleAudio}
-          aria-pressed={audioEnabled}
-          aria-label={audioEnabled ? 'Mute ambient sound' : 'Enable ambient sound'}
-        >
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
+          <button
+            type="button"
+            className="circle-dots-btn"
+            onClick={onCycleExpression}
+            aria-label="Cycle character expression"
+            title="Cycle character expression"
           >
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-            {audioEnabled ? (
-              <>
-                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-              </>
-            ) : (
-              <>
-                <line x1="23" y1="9" x2="17" y2="15" />
-                <line x1="17" y1="9" x2="23" y2="15" />
-              </>
-            )}
-          </svg>
-          <span>{audioEnabled ? 'audio: on' : 'audio: off'}</span>
-        </button>
+            <span />
+            <span />
+          </button>
+        </div>
       </header>
 
       <footer className="hud-bottom">
-        <div className="mono-data telemetry-readout" style={{ color: 'var(--text-muted)' }}>
-          CAM [{cx.toFixed(2)}, {cy.toFixed(2)}, {cz.toFixed(2)}] · {PORTFOLIO.location}
+        <div className="hud-bottom-left">
+          <button
+            type="button"
+            className="audio-circle-btn"
+            onClick={onToggleAudio}
+            aria-pressed={audioEnabled}
+            aria-label={audioEnabled ? 'Mute ambient sound' : 'Enable ambient sound'}
+          >
+            <svg
+              width="18"
+              height="16"
+              viewBox="0 0 18 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              className={`audio-bars-svg ${audioEnabled ? '' : 'muted'}`}
+              aria-hidden="true"
+            >
+              <line x1="2" y1="4" x2="2" y2="12" />
+              <line x1="5.5" y1="1.5" x2="5.5" y2="14.5" />
+              <line x1="9" y1="3.5" x2="9" y2="12.5" />
+              <line x1="12.5" y1="2" x2="12.5" y2="14" />
+              <line x1="16" y1="4.5" x2="16" y2="11.5" />
+            </svg>
+          </button>
+
+          <div className="telemetry-pill">
+            CAM [{cx.toFixed(2)}, {cy.toFixed(2)}, {cz.toFixed(2)}]
+          </div>
         </div>
+
         <div className="mono-data" style={{ color: 'var(--text-secondary)' }}>
           {PORTFOLIO.status}
         </div>

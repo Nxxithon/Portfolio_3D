@@ -1,19 +1,24 @@
 import { Component, type ReactNode, useMemo } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Environment, Lightformer } from '@react-three/drei';
-import { PORTFOLIO, type AvatarExpression } from '../data/portfolio';
+import {
+  PORTFOLIO,
+  type AvatarExpression,
+  type ProjectCategory,
+} from '../data/portfolio';
 import { CameraRig } from './CameraRig';
 import { PostEffects } from './PostEffects';
 import { StylizedAvatar } from './character/StylizedAvatar';
 import { Atmosphere } from './world/Atmosphere';
-import { BackgroundSculptures } from './world/BackgroundSculptures';
-import { VoxelDiorama } from './world/VoxelDiorama';
+import { UnseenArchitecture } from './world/UnseenArchitecture';
+import { FlutteringButterflies } from './world/FlutteringButterflies';
 import { FloatingCodePane } from './world/FloatingCodePane';
 import { ProjectMonoliths } from './world/ProjectMonoliths';
 
 interface ExperienceProps {
   scrollProgress: number;
   expression: AvatarExpression;
+  activeCategory: ProjectCategory;
   activeProjectId: string | null;
   hoveredProjectId: string | null;
   reducedMotion: boolean;
@@ -43,38 +48,25 @@ function WebGLFallbackView() {
       <p className="body-copy">
         {PORTFOLIO.role} — {PORTFOLIO.tagline}
       </p>
-      <p className="mono-data" style={{ color: 'var(--accent-skin)' }}>
+      <p className="mono-data">
         WebGL is unavailable in this browser context. Displaying accessible portfolio index.
       </p>
-      <div className="works-list" style={{ maxWidth: '100%' }}>
+      <div className="unseen-projects-grid">
         {PORTFOLIO.projects.map((p) => (
           <a
             key={p.id}
             href={p.repoUrl}
             target="_blank"
             rel="noreferrer"
-            className="work-row interactive"
+            className="unseen-project-card interactive"
           >
-            <div>
-              <div className="work-row-title">{p.title}</div>
-              <div className="body-copy" style={{ fontSize: '0.88rem' }}>
-                {p.summary}
+            <div className="unseen-project-caption">
+              <div>
+                <div className="unseen-project-title">{p.title}</div>
+                <div className="unseen-project-role">{p.role}</div>
               </div>
+              <span aria-hidden="true">↘</span>
             </div>
-            <span className="work-row-meta">{p.year}</span>
-          </a>
-        ))}
-      </div>
-      <div className="contact-links">
-        {PORTFOLIO.links.map((link) => (
-          <a
-            key={link.href}
-            href={link.href}
-            target="_blank"
-            rel="noreferrer"
-            className="cta-link interactive"
-          >
-            {link.label}
           </a>
         ))}
       </div>
@@ -103,6 +95,7 @@ class SceneErrorBoundary extends Component<
 export function Experience({
   scrollProgress,
   expression,
+  activeCategory,
   activeProjectId,
   hoveredProjectId,
   reducedMotion,
@@ -123,71 +116,62 @@ export function Experience({
     return <WebGLFallbackView />;
   }
 
+  // Luminous alabaster fog dissolves distant arches into infinity just like unseen.co/projects/
+  const fogHex = scrollProgress < 0.22 ? '#f1eae8' : '#f3f4f6';
+
   return (
     <SceneErrorBoundary>
       <div className="canvas-stage" aria-hidden="true">
         <Canvas
           shadows
           dpr={[1, 2]}
-          camera={{ fov: 38, near: 0.1, far: 80, position: [-0.85, 1.38, 3.35] }}
+          camera={{ fov: 38, near: 0.1, far: 60, position: [-0.25, 1.42, 4.15] }}
           gl={{ antialias: true, powerPreference: 'high-performance' }}
         >
-          <fog attach="fog" args={['#0d1424', 9.5, 26]} />
+          <fog attach="fog" args={[fogHex, 6.2, 16.5]} />
 
-          {/* Procedural studio HDR environment reflections (zero network assets) */}
+          {/* Bright sunlit plaster & gallery sky reflections (zero external fetches) */}
           <Environment resolution={128}>
             <Lightformer
               form="rect"
-              intensity={2.2}
-              color="#9ec1e3"
-              position={[4, 3, 2]}
-              scale={[6, 3, 1]}
+              intensity={1.8}
+              color="#ffffff"
+              position={[0, 6, 2]}
+              rotation={[Math.PI / 2, 0, 0]}
+              scale={[10, 10, 1]}
+            />
+            <Lightformer
+              form="rect"
+              intensity={1.4}
+              color="#ffe9dc"
+              position={[5, 3, 2]}
+              scale={[6, 4, 1]}
               target={[0, 1.2, 0]}
             />
             <Lightformer
               form="rect"
-              intensity={2.0}
-              color="#f2c6a0"
-              position={[-4, 2.5, -2]}
-              scale={[5, 2.5, 1]}
-              target={[0, 1.2, 0]}
-            />
-            <Lightformer
-              form="ring"
               intensity={1.2}
-              color="#dceafe"
-              position={[0, 5, 0]}
-              rotation={[Math.PI / 2, 0, 0]}
-              scale={4}
+              color="#dce6f7"
+              position={[-5, 3, -2]}
+              scale={[6, 4, 1]}
+              target={[0, 1.2, 0]}
             />
           </Environment>
 
-          {/* Crisp studio lighting rig tuned for 3D voxel depth */}
-          <hemisphereLight args={['#a9ccf0', '#2a221d', 0.75]} />
+          {/* Soft architectural daylight + angled golden courtyard sun */}
+          <hemisphereLight args={['#ffffff', '#dfd5d0', 1.15]} />
           <directionalLight
-            position={[3.0, 4.8, 3.6]}
-            intensity={1.85}
-            color="#fff4e6"
+            position={[4.2, 5.6, 3.2]}
+            intensity={1.55}
+            color="#fff8f2"
             castShadow
             shadow-mapSize={[1024, 1024]}
-            shadow-bias={-0.0005}
+            shadow-bias={-0.0004}
           />
           <directionalLight
-            position={[-2.8, 2.8, -2.6]}
-            intensity={1.45}
-            color="#f2c6a0"
-          />
-          <pointLight
-            position={[1.8, 1.9, -1.0]}
-            intensity={2.4}
-            distance={9}
-            color="#9ec1e3"
-          />
-          <pointLight
-            position={[-0.85, 0.7, -0.5]}
-            intensity={1.2}
-            distance={4}
-            color="#9ec1e3"
+            position={[-3.5, 2.8, 2.0]}
+            intensity={0.55}
+            color="#e4ecfa"
           />
 
           <CameraRig
@@ -202,12 +186,12 @@ export function Experience({
             reducedMotion={reducedMotion}
           />
 
-          <BackgroundSculptures
+          <UnseenArchitecture
             scrollProgress={scrollProgress}
             reducedMotion={reducedMotion}
           />
 
-          <VoxelDiorama reducedMotion={reducedMotion} />
+          <FlutteringButterflies reducedMotion={reducedMotion} />
 
           <StylizedAvatar
             expression={expression}
@@ -224,6 +208,7 @@ export function Experience({
 
           <ProjectMonoliths
             projects={PORTFOLIO.projects}
+            activeCategory={activeCategory}
             activeProjectId={activeProjectId}
             hoveredProjectId={hoveredProjectId}
             onHoverProject={onHoverProject}

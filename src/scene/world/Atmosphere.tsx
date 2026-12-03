@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 
@@ -21,69 +21,82 @@ const SKY_FRAGMENT = /* glsl */ `
   uniform float uScroll;
   varying vec3 vWorldPosition;
 
+  float hash(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+  }
+
+  float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+      mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
+      f.y
+    );
+  }
+
   void main() {
     vec3 dir = normalize(vWorldPosition);
     float h = clamp(dir.y * 0.5 + 0.5, 0.0, 1.0);
 
-    vec3 zenith = vec3(0.039, 0.051, 0.082);   // deep twilight void
-    vec3 mid = vec3(0.067, 0.094, 0.149);      // slate indigo
-    vec3 horizon = vec3(0.115, 0.165, 0.245);  // cool denim horizon
-    vec3 warmGlow = vec3(0.83, 0.635, 0.463);  // subtle warm sand rim
+    // Richer cinematic twilight palette harmonizing with Nxxithon's turnaround sheet
+    vec3 deepZenith = vec3(0.043, 0.059, 0.105);   // deep midnight navy
+    vec3 upperSlate = vec3(0.082, 0.125, 0.205);   // twilight indigo
+    vec3 horizonBlue = vec3(0.145, 0.225, 0.345);  // luminous denim-sky horizon
+    vec3 warmAmber = vec3(0.84, 0.635, 0.465);     // warm studio rim bloom
+    vec3 skyAccent = vec3(0.62, 0.76, 0.89);       // shirt-blue aurora glow
 
-    vec3 col = mix(horizon, mid, smoothstep(0.32, 0.62, h));
-    col = mix(col, zenith, smoothstep(0.58, 0.95, h));
+    vec3 col = mix(horizonBlue, upperSlate, smoothstep(0.36, 0.66, h));
+    col = mix(col, deepZenith, smoothstep(0.62, 0.96, h));
 
-    // Subtle moving atmospheric aurora/halo behind the avatar
-    float glowDir = max(0.0, dot(dir, normalize(vec3(-0.35, 0.12, -0.9))));
-    float pulse = 0.85 + 0.15 * sin(uTime * 0.45 + uScroll * 3.14);
-    col += warmGlow * pow(glowDir, 7.0) * 0.16 * pulse;
+    // Soft volumetric aurora ribbons drifting across the backdrop
+    vec2 skyUv = vec2(atan(dir.x, -dir.z) * 1.4, dir.y * 3.2);
+    float ribbon = noise(skyUv * 1.6 + vec2(uTime * 0.06, -uScroll * 0.9));
+    float ribbon2 = noise(skyUv * 2.8 - vec2(uTime * 0.04, uScroll * 0.6));
+    float band = smoothstep(0.38, 0.78, ribbon * 0.65 + ribbon2 * 0.35)
+               * smoothstep(0.02, 0.35, dir.y)
+               * smoothstep(0.75, 0.15, dir.y);
+    col += skyAccent * band * 0.22;
+
+    // Warm golden-hour studio spotlight bloom behind the voxel island
+    float warmSpot = max(0.0, dot(dir, normalize(vec3(-0.28, 0.16, -0.94))));
+    col += warmAmber * pow(warmSpot, 5.5) * 0.28;
+
+    // Subtle secondary cool rim glow on the opposite horizon
+    float coolSpot = max(0.0, dot(dir, normalize(vec3(0.65, 0.08, -0.75))));
+    col += skyAccent * pow(coolSpot, 6.0) * 0.18;
+
+    // Crisp subtle starlight pixels in the upper zenith
+    vec2 starGrid = floor(skyUv * 26.0);
+    float starVal = hash(starGrid);
+    if (starVal > 0.991 && dir.y > 0.15) {
+      float twinkle = 0.55 + 0.45 * sin(uTime * 1.8 + starVal * 60.0);
+      col += vec3(0.85, 0.92, 1.0) * twinkle * 0.45;
+    }
 
     gl_FragColor = vec4(col, 1.0);
   }
 `;
 
-const PARTICLE_VERTEX = /* glsl */ `
-  uniform float uTime;
-  uniform vec2 uPointer;
-  uniform float uReduced;
-  attribute float aScale;
-  attribute float aPhase;
-  varying float vAlpha;
-
-  void main() {
-    vec3 pos = position;
-    float motion = 1.0 - uReduced;
-    pos.y += sin(uTime * 0.35 + aPhase) * 0.18 * motion;
-    pos.x += cos(uTime * 0.22 + aPhase * 1.3) * 0.14 * motion;
-    pos.x += uPointer.x * 0.25 * motion;
-    pos.y += uPointer.y * 0.18 * motion;
-
-    vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
-    gl_Position = projectionMatrix * mvPosition;
-    gl_PointSize = aScale * (180.0 / max(1.0, -mvPosition.z));
-    vAlpha = 0.28 + 0.35 * sin(uTime * 0.8 + aPhase);
-  }
-`;
-
-const PARTICLE_FRAGMENT = /* glsl */ `
-  varying float vAlpha;
-  void main() {
-    float d = length(gl_PointCoord - vec2(0.5));
-    if (d > 0.5) discard;
-    float soft = smoothstep(0.5, 0.05, d);
-    vec3 tint = mix(vec3(0.62, 0.76, 0.89), vec3(0.83, 0.64, 0.46), soft * 0.35);
-    gl_FragColor = vec4(tint, soft * vAlpha);
-  }
-`;
+interface VoxelEmber {
+  x: number;
+  baseY: number;
+  z: number;
+  speed: number;
+  phase: number;
+  scale: number;
+  color: string;
+}
 
 /**
- * Unseen-inspired atmospheric GLSL sky dome, subtle programmer coordinate floor ring,
- * and pointer-reactive particle field.
+ * Overhauled Unseen-style volumetric twilight sky dome paired with floating
+ * glowing 3D pixel/voxel embers that echo the voxel character aesthetic.
  */
 export function Atmosphere({ scrollProgress, reducedMotion }: AtmosphereProps) {
   const skyMatRef = useRef<THREE.ShaderMaterial>(null);
-  const particleMatRef = useRef<THREE.ShaderMaterial>(null);
-  const ringRef = useRef<THREE.Group>(null);
+  const embersRef = useRef<THREE.InstancedMesh>(null);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
 
   const skyUniforms = useMemo(
     () => ({
@@ -93,68 +106,86 @@ export function Atmosphere({ scrollProgress, reducedMotion }: AtmosphereProps) {
     []
   );
 
-  const particleUniforms = useMemo(
-    () => ({
-      uTime: { value: 0 },
-      uPointer: { value: new THREE.Vector2(0, 0) },
-      uReduced: { value: 0 },
-    }),
+  const embers = useMemo<VoxelEmber[]>(() => {
+    const palette = ['#9ec1e3', '#d4a276', '#6d94bd', '#eef5fc'];
+    const items: VoxelEmber[] = [];
+    for (let i = 0; i < 84; i++) {
+      const radius = 1.8 + Math.random() * 7.8;
+      const angle = Math.random() * Math.PI * 2;
+      items.push({
+        x: Math.cos(angle) * radius,
+        baseY: 0.15 + Math.random() * 4.4,
+        z: Math.sin(angle) * radius - 1.4,
+        speed: 0.25 + Math.random() * 0.55,
+        phase: Math.random() * Math.PI * 2,
+        scale: 0.024 + Math.random() * 0.036,
+        color: palette[i % palette.length],
+      });
+    }
+    return items;
+  }, []);
+
+  const emberGeo = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
+  const emberMat = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        transparent: true,
+        opacity: 0.72,
+      }),
     []
   );
 
-  const particleGeometry = useMemo(() => {
-    const count = 240;
-    const positions = new Float32Array(count * 3);
-    const scales = new Float32Array(count);
-    const phases = new Float32Array(count);
-
-    for (let i = 0; i < count; i++) {
-      const radius = 1.6 + Math.random() * 9.5;
-      const angle = Math.random() * Math.PI * 2;
-      positions[i * 3] = Math.cos(angle) * radius;
-      positions[i * 3 + 1] = Math.random() * 5.2 - 0.4;
-      positions[i * 3 + 2] = Math.sin(angle) * radius - 1.2;
-      scales[i] = 0.45 + Math.random() * 1.15;
-      phases[i] = Math.random() * Math.PI * 2;
-    }
-
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geo.setAttribute('aScale', new THREE.BufferAttribute(scales, 1));
-    geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
-    return geo;
-  }, []);
+  useLayoutEffect(() => {
+    const mesh = embersRef.current;
+    if (!mesh) return;
+    const c = new THREE.Color();
+    embers.forEach((e, i) => {
+      c.set(e.color);
+      mesh.setColorAt(i, c);
+    });
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }, [embers]);
 
   useEffect(() => {
     return () => {
-      particleGeometry.dispose();
+      emberGeo.dispose();
+      emberMat.dispose();
     };
-  }, [particleGeometry]);
+  }, [emberGeo, emberMat]);
 
-  useFrame((state, delta) => {
+  useFrame((state) => {
     const t = state.clock.elapsedTime;
     if (skyMatRef.current) {
       skyMatRef.current.uniforms.uTime.value = reducedMotion ? 0 : t;
       skyMatRef.current.uniforms.uScroll.value = scrollProgress;
     }
-    if (particleMatRef.current) {
-      particleMatRef.current.uniforms.uTime.value = t;
-      particleMatRef.current.uniforms.uReduced.value = reducedMotion ? 1 : 0;
-      particleMatRef.current.uniforms.uPointer.value.lerp(
-        state.pointer,
-        Math.min(delta * 3, 1)
-      );
+
+    const mesh = embersRef.current;
+    if (!mesh) return;
+
+    const px = reducedMotion ? 0 : state.pointer.x * 0.22;
+    const py = reducedMotion ? 0 : state.pointer.y * 0.15;
+
+    for (let i = 0; i < embers.length; i++) {
+      const e = embers[i];
+      const yOffset = reducedMotion
+        ? 0
+        : Math.sin(t * e.speed + e.phase) * 0.24;
+      dummy.position.set(e.x + px, e.baseY + yOffset + py, e.z);
+      const rot = reducedMotion ? 0.35 : t * e.speed * 0.8 + e.phase;
+      dummy.rotation.set(rot, rot * 0.7, 0);
+      dummy.scale.setScalar(e.scale);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
     }
-    if (ringRef.current && !reducedMotion) {
-      ringRef.current.rotation.z = t * 0.04;
-    }
+    mesh.instanceMatrix.needsUpdate = true;
   });
 
   return (
     <group>
-      {/* Atmospheric Twilight Sky Dome */}
-      <mesh scale={[-26, 26, 26]}>
-        <sphereGeometry args={[1, 32, 24]} />
+      {/* Volumetric Twilight Sky Dome */}
+      <mesh scale={[-28, 28, 28]}>
+        <sphereGeometry args={[1, 36, 28]} />
         <shaderMaterial
           ref={skyMatRef}
           vertexShader={SKY_VERTEX}
@@ -165,44 +196,17 @@ export function Atmosphere({ scrollProgress, reducedMotion }: AtmosphereProps) {
         />
       </mesh>
 
-      {/* Studio Floor Plane & Subtle Programmer Coordinate Rings */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.002, 0]} receiveShadow>
-        <circleGeometry args={[14, 64]} />
-        <meshStandardMaterial
-          color="#0c1018"
-          roughness={0.88}
-          metalness={0.12}
-        />
-      </mesh>
-
+      {/* Subtle distant horizon grid for spatial depth */}
       <gridHelper
-        args={[16, 28, '#26384d', '#141d2b']}
-        position={[0, 0.002, 0]}
+        args={[24, 32, '#28415e', '#131d2d']}
+        position={[0, -0.42, -1.5]}
       />
 
-      <group ref={ringRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]}>
-        <mesh>
-          <ringGeometry args={[0.78, 0.795, 64]} />
-          <meshBasicMaterial color="#9ec1e3" transparent opacity={0.32} />
-        </mesh>
-        <mesh>
-          <ringGeometry args={[1.42, 1.43, 64]} />
-          <meshBasicMaterial color="#d4a276" transparent opacity={0.2} />
-        </mesh>
-      </group>
-
-      {/* Drifting Ambient Particles */}
-      <points geometry={particleGeometry}>
-        <shaderMaterial
-          ref={particleMatRef}
-          vertexShader={PARTICLE_VERTEX}
-          fragmentShader={PARTICLE_FRAGMENT}
-          uniforms={particleUniforms}
-          transparent
-          depthWrite={false}
-          blending={THREE.AdditiveBlending}
-        />
-      </points>
+      {/* Floating 3D Pixel Embers */}
+      <instancedMesh
+        ref={embersRef}
+        args={[emberGeo, emberMat, embers.length]}
+      />
     </group>
   );
 }

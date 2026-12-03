@@ -5,6 +5,7 @@ import {
 import { ExpressionSwitcher } from './ExpressionSwitcher';
 
 interface ChapterOverlayProps {
+  activeChapter: number;
   expression: AvatarExpression;
   hoveredProjectId: string | null;
   activeProjectId: string | null;
@@ -14,6 +15,7 @@ interface ChapterOverlayProps {
 }
 
 export function ChapterOverlay({
+  activeChapter,
   expression,
   hoveredProjectId,
   activeProjectId,
@@ -25,7 +27,10 @@ export function ChapterOverlay({
     <main className="scroll-track">
       {/* Chapter 1: Hero */}
       <section id="chapter-0" className="chapter-section">
-        <div style={{ maxWidth: '560px' }}>
+        <div
+          className={`chapter-content ${activeChapter === 0 ? 'active' : ''}`}
+          style={{ maxWidth: '560px' }}
+        >
           <h1 className="display-title">{PORTFOLIO.name}</h1>
           <p
             className="body-copy"
@@ -47,7 +52,10 @@ export function ChapterOverlay({
 
       {/* Chapter 2: Selected Works */}
       <section id="chapter-1" className="chapter-section">
-        <div style={{ maxWidth: '420px' }}>
+        <div
+          className={`chapter-content ${activeChapter === 1 ? 'active' : ''}`}
+          style={{ maxWidth: '420px' }}
+        >
           <h2 className="section-heading">Selected Works</h2>
           <p className="body-copy" style={{ marginTop: '0.85rem' }}>
             Click any 3D monolith in the scene or pick a build below to inspect
@@ -81,7 +89,10 @@ export function ChapterOverlay({
 
       {/* Chapter 3: About & Expression Control */}
       <section id="chapter-2" className="chapter-section">
-        <div style={{ maxWidth: '520px' }}>
+        <div
+          className={`chapter-content ${activeChapter === 2 ? 'active' : ''}`}
+          style={{ maxWidth: '520px' }}
+        >
           <h2 className="section-heading">About & Craft</h2>
           <p className="body-copy" style={{ marginTop: '1rem' }}>
             {PORTFOLIO.bio}
@@ -105,7 +116,10 @@ export function ChapterOverlay({
 
       {/* Chapter 4: Contact */}
       <section id="chapter-3" className="chapter-section">
-        <div style={{ maxWidth: '580px' }}>
+        <div
+          className={`chapter-content ${activeChapter === 3 ? 'active' : ''}`}
+          style={{ maxWidth: '580px' }}
+        >
           <h2 className="section-heading">Let&apos;s Build Something Memorable</h2>
           <p className="body-copy" style={{ marginTop: '1rem' }}>
             Open for creative engineering, interactive WebGL experiences, and

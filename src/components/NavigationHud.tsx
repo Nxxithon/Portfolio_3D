@@ -2,6 +2,7 @@ import { PORTFOLIO } from '../data/portfolio';
 
 interface NavigationHudProps {
   activeChapter: number;
+  scrollProgress: number;
   audioEnabled: boolean;
   cameraCoords: [number, number, number];
   onJumpChapter: (chapterIndex: number) => void;
@@ -17,6 +18,7 @@ const CHAPTER_LINKS = [
 
 export function NavigationHud({
   activeChapter,
+  scrollProgress,
   audioEnabled,
   cameraCoords,
   onJumpChapter,
@@ -93,6 +95,13 @@ export function NavigationHud({
           {PORTFOLIO.status}
         </div>
       </footer>
+
+      <div className="scroll-progress-rail" aria-hidden="true">
+        <div
+          className="scroll-progress-fill"
+          style={{ transform: `scaleX(${Math.max(0.02, Math.min(1, scrollProgress))})` }}
+        />
+      </div>
     </>
   );
 }

@@ -157,8 +157,11 @@ export function App() {
         onCameraTelemetry={setCameraCoords}
       />
 
+      <div className="editorial-scrim" aria-hidden="true" />
+
       <NavigationHud
         activeChapter={activeChapter}
+        scrollProgress={scrollProgress}
         audioEnabled={audioEnabled}
         cameraCoords={cameraCoords}
         onJumpChapter={handleJumpChapter}
@@ -166,6 +169,7 @@ export function App() {
       />
 
       <ChapterOverlay
+        activeChapter={activeChapter}
         expression={expression}
         hoveredProjectId={hoveredProjectId}
         activeProjectId={activeProjectId}

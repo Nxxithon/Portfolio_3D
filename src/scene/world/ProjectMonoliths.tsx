@@ -175,23 +175,23 @@ function MonolithCard({
         onSelect(project.id);
       }}
     >
-      {/* Sleek dark obsidian monolith slab */}
-      <mesh position={[0, 0, -0.04]} castShadow>
-        <boxGeometry args={[1.18, 1.56, 0.07]} />
+      {/* Sleek obsidian monolith slab */}
+      <mesh position={[0, 0, -0.045]} castShadow>
+        <boxGeometry args={[1.2, 1.58, 0.08]} />
         <meshStandardMaterial
-          color="#101521"
-          roughness={0.35}
-          metalness={0.55}
+          color="#121928"
+          roughness={0.32}
+          metalness={0.62}
         />
       </mesh>
 
-      {/* Subtle accent rim frame */}
+      {/* Luminous accent rim frame */}
       <mesh position={[0, 0, -0.002]}>
-        <planeGeometry args={[1.14, 1.52]} />
+        <planeGeometry args={[1.15, 1.53]} />
         <meshBasicMaterial
-          color={isHovered || isActive ? project.accentColor : '#2a3c52'}
+          color={isHovered || isActive ? project.accentColor : '#3c5574'}
           transparent
-          opacity={isHovered || isActive ? 0.75 : 0.35}
+          opacity={isHovered || isActive ? 0.92 : 0.45}
         />
       </mesh>
 

@@ -4,43 +4,31 @@ import { renderFaceToContext } from './faceTexture';
 function createMockContext() {
   return {
     clearRect: vi.fn(),
-    beginPath: vi.fn(),
-    closePath: vi.fn(),
-    moveTo: vi.fn(),
-    lineTo: vi.fn(),
-    quadraticCurveTo: vi.fn(),
-    ellipse: vi.fn(),
-    arc: vi.fn(),
-    fill: vi.fn(),
-    stroke: vi.fn(),
+    fillRect: vi.fn(),
     fillStyle: '',
-    strokeStyle: '',
-    lineWidth: 1,
-    lineCap: 'butt',
-    lineJoin: 'miter',
   } as unknown as CanvasRenderingContext2D;
 }
 
-describe('renderFaceToContext', () => {
+describe('renderFaceToContext (pixel-art face)', () => {
   it('renders all three expressions cleanly and clamps invalid blink values', () => {
     const expressions = ['neutral', 'warmSmile', 'amusedSmirk'] as const;
     for (const expr of expressions) {
       const ctx = createMockContext();
-      expect(() => renderFaceToContext(ctx, 512, 512, expr, -2)).not.toThrow();
-      expect(() => renderFaceToContext(ctx, 512, 512, expr, 5)).not.toThrow();
-      expect(() => renderFaceToContext(ctx, 512, 512, expr, Number.NaN)).not.toThrow();
+      expect(() => renderFaceToContext(ctx, 128, 128, expr, -2)).not.toThrow();
+      expect(() => renderFaceToContext(ctx, 128, 128, expr, 5)).not.toThrow();
+      expect(() => renderFaceToContext(ctx, 128, 128, expr, Number.NaN)).not.toThrow();
     }
   });
 
-  it('draws an extra white teeth fill for warmSmile compared to neutral', () => {
+  it('draws more pixel rects for warmSmile (teeth + outline) than neutral', () => {
     const neutralCtx = createMockContext();
     const smileCtx = createMockContext();
 
-    renderFaceToContext(neutralCtx, 512, 512, 'neutral', 0);
-    renderFaceToContext(smileCtx, 512, 512, 'warmSmile', 0);
+    renderFaceToContext(neutralCtx, 128, 128, 'neutral', 0);
+    renderFaceToContext(smileCtx, 128, 128, 'warmSmile', 0);
 
-    const neutralFills = (neutralCtx.fill as ReturnType<typeof vi.fn>).mock.calls.length;
-    const smileFills = (smileCtx.fill as ReturnType<typeof vi.fn>).mock.calls.length;
-    expect(smileFills).toBeGreaterThan(neutralFills);
+    const neutralCalls = (neutralCtx.fillRect as ReturnType<typeof vi.fn>).mock.calls.length;
+    const smileCalls = (smileCtx.fillRect as ReturnType<typeof vi.fn>).mock.calls.length;
+    expect(smileCalls).toBeGreaterThan(neutralCalls);
   });
 });

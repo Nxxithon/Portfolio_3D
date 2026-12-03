@@ -8,7 +8,7 @@ export interface FaceTextureController {
 }
 
 /**
- * Draws the stylized anime facial features onto a 2D canvas context
+ * Draws a crisp 32x32 pixel-art facial expression onto a 2D canvas context
  * matching the turnaround sheet's three expressions (Neutral, Warm Smile, Amused Smirk).
  */
 export function renderFaceToContext(
@@ -24,136 +24,78 @@ export function renderFaceToContext(
 
   ctx.clearRect(0, 0, width, height);
 
-  const cx = width * 0.5;
-  const eyeY = height * 0.44;
-  const eyeOffsetX = width * 0.175;
-  const eyeW = width * 0.115;
-  const eyeH = height * 0.068 * (1 - blink * 0.92);
+  const px = width / 32;
+  const py = height / 32;
 
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
+  const rect = (x: number, y: number, w: number, h: number, color: string) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.round(x * px), Math.round(y * py), Math.ceil(w * px), Math.ceil(h * py));
+  };
 
-  // Subtle warm cheek shading
-  const blushAlpha = expression === 'warmSmile' ? 0.22 : 0.12;
-  ctx.fillStyle = `rgba(210, 118, 92, ${blushAlpha})`;
-  ctx.beginPath();
-  ctx.ellipse(cx - eyeOffsetX * 1.15, eyeY + height * 0.085, width * 0.065, height * 0.028, 0, 0, Math.PI * 2);
-  ctx.ellipse(cx + eyeOffsetX * 1.15, eyeY + height * 0.085, width * 0.065, height * 0.028, 0, 0, Math.PI * 2);
-  ctx.fill();
+  // Subtle pixel blush
+  const blushColor =
+    expression === 'warmSmile' ? 'rgba(214, 118, 92, 0.34)' : 'rgba(214, 118, 92, 0.16)';
+  rect(4, 18, 4, 2, blushColor);
+  rect(24, 18, 4, 2, blushColor);
 
-  // Eyebrows
-  ctx.strokeStyle = '#1b1f2b';
-  ctx.lineWidth = width * 0.022;
-  const browY = eyeY - height * 0.095;
-
-  // Left brow
-  ctx.beginPath();
+  // Eyebrows (dark navy-black)
+  const brow = '#191e2b';
   if (expression === 'warmSmile') {
-    ctx.moveTo(cx - eyeOffsetX - eyeW * 0.62, browY + height * 0.005);
-    ctx.quadraticCurveTo(cx - eyeOffsetX, browY - height * 0.024, cx - eyeOffsetX + eyeW * 0.58, browY - height * 0.004);
+    rect(5, 9, 6, 1, brow);
+    rect(6, 8, 4, 1, brow);
+    rect(21, 9, 6, 1, brow);
+    rect(22, 8, 4, 1, brow);
   } else if (expression === 'amusedSmirk') {
-    ctx.moveTo(cx - eyeOffsetX - eyeW * 0.62, browY + height * 0.012);
-    ctx.quadraticCurveTo(cx - eyeOffsetX, browY - height * 0.004, cx - eyeOffsetX + eyeW * 0.58, browY + height * 0.014);
+    // Left brow flat, right brow arched
+    rect(5, 10, 6, 1, brow);
+    rect(21, 9, 2, 1, brow);
+    rect(23, 8, 3, 1, brow);
+    rect(26, 9, 2, 1, brow);
   } else {
-    ctx.moveTo(cx - eyeOffsetX - eyeW * 0.62, browY + height * 0.006);
-    ctx.quadraticCurveTo(cx - eyeOffsetX, browY - height * 0.008, cx - eyeOffsetX + eyeW * 0.58, browY + height * 0.006);
+    rect(5, 10, 6, 1, brow);
+    rect(21, 10, 6, 1, brow);
   }
-  ctx.stroke();
 
-  // Right brow (arched on amusedSmirk)
-  ctx.beginPath();
-  if (expression === 'warmSmile') {
-    ctx.moveTo(cx + eyeOffsetX - eyeW * 0.58, browY - height * 0.004);
-    ctx.quadraticCurveTo(cx + eyeOffsetX, browY - height * 0.024, cx + eyeOffsetX + eyeW * 0.62, browY + height * 0.005);
-  } else if (expression === 'amusedSmirk') {
-    ctx.moveTo(cx + eyeOffsetX - eyeW * 0.58, browY - height * 0.006);
-    ctx.quadraticCurveTo(cx + eyeOffsetX + eyeW * 0.08, browY - height * 0.036, cx + eyeOffsetX + eyeW * 0.64, browY - height * 0.004);
-  } else {
-    ctx.moveTo(cx + eyeOffsetX - eyeW * 0.58, browY + height * 0.006);
-    ctx.quadraticCurveTo(cx + eyeOffsetX, browY - height * 0.008, cx + eyeOffsetX + eyeW * 0.62, browY + height * 0.006);
-  }
-  ctx.stroke();
-
-  // Eyes (left & right)
-  const sides = [-1, 1];
-  for (const side of sides) {
-    const ex = cx + side * eyeOffsetX;
-    const narrowed = expression === 'amusedSmirk' ? 0.78 : 1.0;
-    const currentH = Math.max(height * 0.006, eyeH * narrowed);
-
-    if (blink > 0.82) {
-      // Closed blink arc
-      ctx.strokeStyle = '#181a24';
-      ctx.lineWidth = width * 0.018;
-      ctx.beginPath();
-      ctx.moveTo(ex - eyeW * 0.55, eyeY);
-      ctx.quadraticCurveTo(ex, eyeY + height * 0.022, ex + eyeW * 0.55, eyeY);
-      ctx.stroke();
+  // Pixel Eyes (left & right)
+  const eyeXs = [6, 21];
+  for (const ex of eyeXs) {
+    if (blink > 0.7) {
+      rect(ex, 15, 5, 1, '#141720');
     } else {
+      const topY = expression === 'amusedSmirk' ? 13 : 12;
+      const eyeH = expression === 'amusedSmirk' ? 3 : 4;
+      // Upper lash
+      rect(ex, topY, 5, 1, '#141720');
       // Sclera
-      ctx.fillStyle = '#f6f7fa';
-      ctx.beginPath();
-      ctx.ellipse(ex, eyeY, eyeW * 0.52, currentH * 0.62, 0, 0, Math.PI * 2);
-      ctx.fill();
-
+      rect(ex, topY + 1, 5, eyeH - 1, '#f4f6fa');
       // Iris
-      ctx.fillStyle = '#251e1c';
-      ctx.beginPath();
-      ctx.ellipse(ex, eyeY + currentH * 0.04, eyeW * 0.28, currentH * 0.52, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Specular highlight
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(ex - eyeW * 0.1, eyeY - currentH * 0.15, width * 0.013, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Upper lash line
-      ctx.strokeStyle = '#14161e';
-      ctx.lineWidth = width * 0.019;
-      ctx.beginPath();
-      ctx.moveTo(ex - eyeW * 0.56, eyeY + currentH * 0.12);
-      ctx.quadraticCurveTo(ex, eyeY - currentH * 0.85, ex + eyeW * 0.56, eyeY + currentH * 0.12);
-      ctx.stroke();
+      rect(ex + 1, topY + 1, 3, eyeH - 1, '#261e1c');
+      // Crisp pixel eye highlight
+      rect(ex + 1, topY + 1, 1, 1, '#ffffff');
     }
   }
 
-  // Subtle nose bridge & tip shadow
-  ctx.strokeStyle = '#9c6c46';
-  ctx.lineWidth = width * 0.011;
-  ctx.beginPath();
-  ctx.moveTo(cx - width * 0.008, height * 0.51);
-  ctx.lineTo(cx + width * 0.004, height * 0.595);
-  ctx.lineTo(cx - width * 0.018, height * 0.61);
-  ctx.stroke();
+  // Pixel nose shadow
+  rect(15, 18, 2, 2, '#b07b52');
+  rect(15, 20, 1, 1, '#9c6a44');
 
-  // Mouth (expression-specific)
-  const mouthY = height * 0.725;
-  ctx.strokeStyle = '#3d261a';
-  ctx.lineWidth = width * 0.014;
-
+  // Mouth (expression-specific crisp pixel art)
+  const mouthLine = '#3d2519';
   if (expression === 'warmSmile') {
-    // Open friendly smile with upper teeth
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.moveTo(cx - width * 0.105, mouthY - height * 0.008);
-    ctx.quadraticCurveTo(cx, mouthY + height * 0.005, cx + width * 0.105, mouthY - height * 0.008);
-    ctx.quadraticCurveTo(cx, mouthY + height * 0.088, cx - width * 0.105, mouthY - height * 0.008);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+    // Bright open pixel smile with white teeth
+    rect(11, 23, 10, 1, mouthLine);
+    rect(12, 24, 8, 2, '#ffffff');
+    rect(11, 24, 1, 2, mouthLine);
+    rect(20, 24, 1, 2, mouthLine);
+    rect(12, 26, 8, 1, mouthLine);
   } else if (expression === 'amusedSmirk') {
-    // Asymmetric confident smirk angled upward on right
-    ctx.beginPath();
-    ctx.moveTo(cx - width * 0.072, mouthY + height * 0.01);
-    ctx.quadraticCurveTo(cx + width * 0.015, mouthY + height * 0.022, cx + width * 0.095, mouthY - height * 0.022);
-    ctx.stroke();
+    // Asymmetric upward-angled pixel smirk
+    rect(12, 25, 5, 1, mouthLine);
+    rect(17, 24, 3, 1, mouthLine);
+    rect(20, 23, 1, 1, mouthLine);
   } else {
-    // Calm neutral closed mouth
-    ctx.beginPath();
-    ctx.moveTo(cx - width * 0.068, mouthY);
-    ctx.quadraticCurveTo(cx, mouthY + height * 0.008, cx + width * 0.068, mouthY);
-    ctx.stroke();
+    // Calm neutral pixel mouth
+    rect(13, 24, 6, 1, mouthLine);
   }
 }
 
@@ -161,16 +103,20 @@ export function createFaceCanvasTexture(
   initialExpression: AvatarExpression
 ): FaceTextureController {
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 512;
+  canvas.width = 128;
+  canvas.height = 128;
   const ctx = canvas.getContext('2d');
 
   if (ctx) {
+    ctx.imageSmoothingEnabled = false;
     renderFaceToContext(ctx, canvas.width, canvas.height, initialExpression, 0);
   }
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
+  texture.minFilter = THREE.NearestFilter;
+  texture.magFilter = THREE.NearestFilter;
+  texture.generateMipmaps = false;
   texture.needsUpdate = true;
 
   return {

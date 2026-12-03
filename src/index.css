@@ -114,6 +114,50 @@ button {
   position: relative;
 }
 
+.chapter-content {
+  position: relative;
+  z-index: 1;
+  transition: opacity 0.55s var(--ease-expo), transform 0.55s var(--ease-expo);
+  opacity: 0.42;
+  transform: translateY(12px);
+}
+
+.chapter-content.active {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Soft atmospheric left-edge readability scrim over bright WebGL scenes */
+.editorial-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(9, 13, 22, 0.76) 0%,
+    rgba(9, 13, 22, 0.36) 36%,
+    rgba(9, 13, 22, 0.0) 68%
+  );
+}
+
+.scroll-progress-rail {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  z-index: 25;
+  background: rgba(158, 193, 227, 0.12);
+  pointer-events: none;
+}
+
+.scroll-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-shirt), var(--accent-skin));
+  transform-origin: left center;
+}
+
 /* Editorial typography */
 .display-title {
   font-family: var(--font-display);

@@ -4,6 +4,7 @@ import { PORTFOLIO, type AvatarExpression } from '../data/portfolio';
 import { CameraRig } from './CameraRig';
 import { StylizedAvatar } from './character/StylizedAvatar';
 import { Atmosphere } from './world/Atmosphere';
+import { VoxelDiorama } from './world/VoxelDiorama';
 import { FloatingCodePane } from './world/FloatingCodePane';
 import { ProjectMonoliths } from './world/ProjectMonoliths';
 
@@ -128,28 +129,35 @@ export function Experience({
           camera={{ fov: 38, near: 0.1, far: 80, position: [-0.85, 1.38, 3.35] }}
           gl={{ antialias: true, powerPreference: 'high-performance' }}
         >
-          <fog attach="fog" args={['#0b0e15', 6.5, 18]} />
+          <fog attach="fog" args={['#0e1524', 7.5, 22]} />
 
-          {/* Studio lighting tuned to Nxxithon's turnaround palette */}
-          <ambientLight intensity={0.62} color="#dce8f7" />
+          {/* Crisp studio lighting rig tuned for 3D voxel depth */}
+          <hemisphereLight args={['#a9ccf0', '#2a221d', 0.85]} />
           <directionalLight
-            position={[2.8, 4.2, 3.2]}
-            intensity={1.65}
-            color="#fff6ec"
+            position={[3.0, 4.8, 3.6]}
+            intensity={1.95}
+            color="#fff4e6"
             castShadow
             shadow-mapSize={[1024, 1024]}
+            shadow-bias={-0.0005}
           />
-          {/* Warm sand rim light */}
+          {/* Warm amber rim light separating dark hair & sweater from backdrop */}
           <directionalLight
-            position={[-2.6, 2.4, -2.5]}
-            intensity={1.15}
+            position={[-2.8, 2.8, -2.6]}
+            intensity={1.55}
             color="#f2c6a0"
           />
-          {/* Cool sky-blue fill light */}
+          {/* Cool sky-blue fill & bounce light */}
           <pointLight
-            position={[1.8, 1.8, -1.2]}
-            intensity={2.2}
-            distance={8}
+            position={[1.8, 1.9, -1.0]}
+            intensity={2.8}
+            distance={9}
+            color="#9ec1e3"
+          />
+          <pointLight
+            position={[-0.85, 0.7, -0.5]}
+            intensity={1.4}
+            distance={4}
             color="#9ec1e3"
           />
 
@@ -164,6 +172,8 @@ export function Experience({
             scrollProgress={scrollProgress}
             reducedMotion={reducedMotion}
           />
+
+          <VoxelDiorama reducedMotion={reducedMotion} />
 
           <StylizedAvatar
             expression={expression}

@@ -4,9 +4,11 @@ interface NavigationHudProps {
   activeChapter: number;
   scrollProgress: number;
   audioEnabled: boolean;
+  isIllustratedMode: boolean;
   cameraCoords: [number, number, number];
   onJumpChapter: (chapterIndex: number) => void;
   onToggleAudio: () => void;
+  onToggleAvatarMode: () => void;
   onCycleExpression: () => void;
 }
 
@@ -21,9 +23,11 @@ export function NavigationHud({
   activeChapter,
   scrollProgress,
   audioEnabled,
+  isIllustratedMode,
   cameraCoords,
   onJumpChapter,
   onToggleAudio,
+  onToggleAvatarMode,
   onCycleExpression,
 }: NavigationHudProps) {
   const [cx, cy, cz] = cameraCoords;
@@ -59,8 +63,8 @@ export function NavigationHud({
             type="button"
             className="circle-dots-btn"
             onClick={onCycleExpression}
-            aria-label="Cycle character expression"
             title="Cycle character expression"
+            aria-label="Cycle character expression"
           >
             <span />
             <span />
@@ -96,12 +100,21 @@ export function NavigationHud({
             </svg>
           </button>
 
+          <button
+            type="button"
+            className="hud-pill interactive"
+            onClick={onToggleAvatarMode}
+            title="Switch between 2.5D Illustrated and 3D Voxel character"
+          >
+            avatar: {isIllustratedMode ? '2.5D' : 'Voxel'}
+          </button>
+
           <div className="telemetry-pill">
             CAM [{cx.toFixed(2)}, {cy.toFixed(2)}, {cz.toFixed(2)}]
           </div>
         </div>
 
-        <div className="mono-data" style={{ color: 'var(--text-secondary)' }}>
+        <div className="mono-data" style={{ color: 'var(--text-ink)' }}>
           {PORTFOLIO.status}
         </div>
       </footer>

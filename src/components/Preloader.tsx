@@ -30,15 +30,25 @@ export function Preloader({ onReady }: PreloaderProps) {
   }, [onReady]);
 
   return (
-    <div className={`preloader ${done ? 'done' : ''}`} aria-hidden={done}>
-      <div className="unseen-wordmark" style={{ pointerEvents: 'none' }}>
-        <span className="unseen-wordmark-sans">{PORTFOLIO.handle}</span>
-        <span className="unseen-wordmark-serif">studio®</span>
+    <div
+      className={`preloader ${done ? 'done' : ''}`}
+      style={{ background: '#070a11', color: '#eef4fc' }}
+      aria-hidden={done}
+    >
+      <div className="v3-wordmark" style={{ pointerEvents: 'none' }}>
+        <span className="v3-wordmark-sans">{PORTFOLIO.handle}</span>
+        <span className="v3-wordmark-serif">studio®</span>
       </div>
-      <div className="preloader-bar">
-        <div className="preloader-fill" style={{ width: `${progress}%` }} />
+      <div
+        className="preloader-bar"
+        style={{ background: 'rgba(158, 193, 227, 0.16)' }}
+      >
+        <div
+          className="preloader-fill"
+          style={{ width: `${progress}%`, background: '#9ec1e3' }}
+        />
       </div>
-      <div className="mono-data" style={{ color: 'var(--text-muted)' }}>
+      <div className="mono-data" style={{ color: '#8ba3be' }}>
         {String(progress).padStart(3, '0')}%
       </div>
     </div>

@@ -9,7 +9,7 @@ export interface FaceTextureController {
 
 /**
  * Draws a crisp 32x32 pixel-art facial expression onto a 2D canvas context
- * matching the turnaround sheet's three expressions (Neutral, Warm Smile, Amused Smirk).
+ * supporting all 6 portfolio expressions for the Voxel fallback/toggle mode.
  */
 export function renderFaceToContext(
   ctx: CanvasRenderingContext2D,
@@ -29,24 +29,28 @@ export function renderFaceToContext(
 
   const rect = (x: number, y: number, w: number, h: number, color: string) => {
     ctx.fillStyle = color;
-    ctx.fillRect(Math.round(x * px), Math.round(y * py), Math.ceil(w * px), Math.ceil(h * py));
+    ctx.fillRect(
+      Math.round(x * px),
+      Math.round(y * py),
+      Math.ceil(w * px),
+      Math.ceil(h * py)
+    );
   };
 
-  // Subtle pixel blush
   const blushColor =
-    expression === 'warmSmile' ? 'rgba(214, 118, 92, 0.34)' : 'rgba(214, 118, 92, 0.16)';
+    expression === 'warmSmile' || expression === 'excited'
+      ? 'rgba(214, 118, 92, 0.34)'
+      : 'rgba(214, 118, 92, 0.16)';
   rect(4, 18, 4, 2, blushColor);
   rect(24, 18, 4, 2, blushColor);
 
-  // Eyebrows (dark navy-black)
   const brow = '#191e2b';
-  if (expression === 'warmSmile') {
+  if (expression === 'warmSmile' || expression === 'excited') {
     rect(5, 9, 6, 1, brow);
     rect(6, 8, 4, 1, brow);
     rect(21, 9, 6, 1, brow);
     rect(22, 8, 4, 1, brow);
-  } else if (expression === 'amusedSmirk') {
-    // Left brow flat, right brow arched
+  } else if (expression === 'amusedSmirk' || expression === 'playfulWink') {
     rect(5, 10, 6, 1, brow);
     rect(21, 9, 2, 1, brow);
     rect(23, 8, 3, 1, brow);
@@ -58,43 +62,38 @@ export function renderFaceToContext(
 
   // Pixel Eyes (left & right)
   const eyeXs = [6, 21];
-  for (const ex of eyeXs) {
-    if (blink > 0.7) {
+  eyeXs.forEach((ex, idx) => {
+    const isWinkEye = expression === 'playfulWink' && idx === 1;
+    if (blink > 0.7 || isWinkEye) {
       rect(ex, 15, 5, 1, '#141720');
     } else {
       const topY = expression === 'amusedSmirk' ? 13 : 12;
       const eyeH = expression === 'amusedSmirk' ? 3 : 4;
-      // Upper lash
       rect(ex, topY, 5, 1, '#141720');
-      // Sclera
       rect(ex, topY + 1, 5, eyeH - 1, '#f4f6fa');
-      // Iris
       rect(ex + 1, topY + 1, 3, eyeH - 1, '#261e1c');
-      // Crisp pixel eye highlight
       rect(ex + 1, topY + 1, 1, 1, '#ffffff');
+      if (expression === 'focused') {
+        rect(ex + 3, topY + 2, 2, 1, '#d8ecff');
+      }
     }
-  }
+  });
 
-  // Pixel nose shadow
   rect(15, 18, 2, 2, '#b07b52');
   rect(15, 20, 1, 1, '#9c6a44');
 
-  // Mouth (expression-specific crisp pixel art)
   const mouthLine = '#3d2519';
-  if (expression === 'warmSmile') {
-    // Bright open pixel smile with white teeth
+  if (expression === 'warmSmile' || expression === 'excited') {
     rect(11, 23, 10, 1, mouthLine);
     rect(12, 24, 8, 2, '#ffffff');
     rect(11, 24, 1, 2, mouthLine);
     rect(20, 24, 1, 2, mouthLine);
     rect(12, 26, 8, 1, mouthLine);
-  } else if (expression === 'amusedSmirk') {
-    // Asymmetric upward-angled pixel smirk
+  } else if (expression === 'amusedSmirk' || expression === 'playfulWink') {
     rect(12, 25, 5, 1, mouthLine);
     rect(17, 24, 3, 1, mouthLine);
     rect(20, 23, 1, 1, mouthLine);
   } else {
-    // Calm neutral pixel mouth
     rect(13, 24, 6, 1, mouthLine);
   }
 }

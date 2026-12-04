@@ -6,25 +6,25 @@ export interface CameraPose {
 }
 
 const CHAPTER_WAYPOINTS: ReadonlyArray<CameraPose> = [
-  // 0: Index Courtyard — frames sunlit stepped stairs, voxel avatar, pearl sphere & live code panel between side colonnades
+  // 0: Index Courtyard — full-figure framing of Nxxithon on the sunlit stairs + live-typing scene.ts panel
   {
-    position: [-0.25, 1.42, 4.15],
-    target: [0.05, 1.18, -0.35],
+    position: [-0.32, 1.38, 4.25],
+    target: [0.08, 1.12, -0.25],
   },
-  // 1: Selected Projects Hall — glides down the symmetrical rounded-arch colonnade aisle
+  // 1: Selected Projects Hall — wide gallery framing (never zooms into the avatar's face) as the avatar steps right to present
   {
-    position: [0.0, 1.68, 1.25],
-    target: [0.0, 1.48, -4.6],
+    position: [0.42, 1.56, 3.68],
+    target: [-0.12, 1.26, -2.2],
   },
-  // 2: About & Craft — close 3/4 portrait of Nxxithon's voxel character + live-typing scene.ts panel
+  // 2: About & Craft — comfortable medium-full framing showing DEV MODE laptop pose + live-typing scene.ts panel
   {
-    position: [0.85, 1.56, 2.05],
-    target: [0.35, 1.44, -0.22],
+    position: [0.55, 1.42, 3.22],
+    target: [0.22, 1.18, -0.18],
   },
   // 3: Contact — serene wide architectural courtyard & rippling water vista
   {
-    position: [-1.15, 1.58, 4.35],
-    target: [0.1, 1.18, -0.6],
+    position: [-0.88, 1.52, 4.35],
+    target: [0.12, 1.16, -0.45],
   },
 ];
 

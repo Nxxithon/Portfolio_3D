@@ -1,4 +1,4 @@
-import { Component, type ReactNode, useMemo } from 'react';
+import { Component, lazy, type ReactNode, Suspense, useMemo } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Environment, Lightformer } from '@react-three/drei';
 import {
@@ -15,7 +15,12 @@ import { FlutteringButterflies } from './world/FlutteringButterflies';
 import { FloatingCodePane } from './world/FloatingCodePane';
 import { ProjectMonoliths } from './world/ProjectMonoliths';
 
+const IllustratedAvatar = lazy(() => import('./character/IllustratedAvatar'));
+
 interface ExperienceProps {
+  illustratedAvatarPreview: boolean;
+  greetingId: number;
+  thinkingId: number;
   scrollProgress: number;
   expression: AvatarExpression;
   activeCategory: ProjectCategory;
@@ -93,6 +98,9 @@ class SceneErrorBoundary extends Component<
 }
 
 export function Experience({
+  illustratedAvatarPreview,
+  greetingId,
+  thinkingId,
   scrollProgress,
   expression,
   activeCategory,
@@ -116,8 +124,8 @@ export function Experience({
     return <WebGLFallbackView />;
   }
 
-  // Luminous alabaster fog dissolves distant arches into infinity just like unseen.co/projects/
   const fogHex = scrollProgress < 0.22 ? '#f1eae8' : '#f3f4f6';
+  const hasProjectFocus = Boolean(hoveredProjectId || activeProjectId);
 
   return (
     <SceneErrorBoundary>
@@ -125,12 +133,11 @@ export function Experience({
         <Canvas
           shadows
           dpr={[1, 2]}
-          camera={{ fov: 38, near: 0.1, far: 60, position: [-0.25, 1.42, 4.15] }}
+          camera={{ fov: 38, near: 0.1, far: 60, position: [-0.3, 1.38, 4.25] }}
           gl={{ antialias: true, powerPreference: 'high-performance' }}
         >
           <fog attach="fog" args={[fogHex, 6.2, 16.5]} />
 
-          {/* Bright sunlit plaster & gallery sky reflections (zero external fetches) */}
           <Environment resolution={128}>
             <Lightformer
               form="rect"
@@ -158,7 +165,6 @@ export function Experience({
             />
           </Environment>
 
-          {/* Soft architectural daylight + angled golden courtyard sun */}
           <hemisphereLight args={['#ffffff', '#dfd5d0', 1.15]} />
           <directionalLight
             position={[4.2, 5.6, 3.2]}
@@ -193,12 +199,26 @@ export function Experience({
 
           <FlutteringButterflies reducedMotion={reducedMotion} />
 
-          <StylizedAvatar
-            expression={expression}
-            scrollProgress={scrollProgress}
-            onCycleExpression={onCycleExpression}
-            reducedMotion={reducedMotion}
-          />
+          <Suspense fallback={null}>
+            {illustratedAvatarPreview ? (
+              <IllustratedAvatar
+                expression={expression}
+                greetingId={greetingId}
+                thinkingId={thinkingId}
+                hasProjectFocus={hasProjectFocus}
+                scrollProgress={scrollProgress}
+                onCycleExpression={onCycleExpression}
+                reducedMotion={reducedMotion}
+              />
+            ) : (
+              <StylizedAvatar
+                expression={expression}
+                scrollProgress={scrollProgress}
+                onCycleExpression={onCycleExpression}
+                reducedMotion={reducedMotion}
+              />
+            )}
+          </Suspense>
 
           <FloatingCodePane
             lines={PORTFOLIO.codeSnippet}

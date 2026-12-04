@@ -12,6 +12,14 @@ describe('cameraMath', () => {
     }
   });
 
+  it('keeps camera Z comfortably back (>= 3.0m) across all scroll chapters so it never zooms into the avatar face', () => {
+    for (let step = 0; step <= 20; step++) {
+      const progress = step / 20;
+      const pose = computeCameraPose(progress, null, false);
+      expect(pose.position[2]).toBeGreaterThanOrEqual(3.0);
+    }
+  });
+
   it('pulls the camera Z further back on mobile viewports', () => {
     const desktop = computeCameraPose(0, null, false);
     const mobile = computeCameraPose(0, null, true);
@@ -20,9 +28,9 @@ describe('cameraMath', () => {
 
   it('focuses on each project monolith cleanly when focusedProjectIndex is set', () => {
     const p0 = computeCameraPose(0.5, 0, false);
-    const p3 = computeCameraPose(0.5, 3, false);
+    const p1 = computeCameraPose(0.5, 1, false);
     expect(p0.target[0]).toBeLessThan(0);
-    expect(p3.target[0]).toBeGreaterThan(0);
+    expect(p1.target[0]).toBeGreaterThan(0);
   });
 
   it('maps scroll progress to chapter indices 0..3', () => {

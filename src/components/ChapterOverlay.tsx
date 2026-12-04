@@ -1,18 +1,17 @@
-import { useMemo } from 'react';
 import {
   PORTFOLIO,
-  PROJECT_CATEGORIES,
   type AvatarExpression,
   type ProjectCategory,
 } from '../data/portfolio';
 import { ExpressionSwitcher } from './ExpressionSwitcher';
+import { SelectedProjects } from './SelectedProjects';
 
 interface ChapterOverlayProps {
   activeChapter: number;
   activeCategory: ProjectCategory;
   expression: AvatarExpression;
-  hoveredProjectId: string | null;
-  activeProjectId: string | null;
+  expressionOrder: ReadonlyArray<AvatarExpression>;
+  onGreet?: () => void;
   onCategoryChange: (cat: ProjectCategory) => void;
   onExpressionChange: (next: AvatarExpression) => void;
   onHoverProject: (id: string | null) => void;
@@ -24,22 +23,14 @@ export function ChapterOverlay({
   activeChapter,
   activeCategory,
   expression,
+  expressionOrder,
+  onGreet,
   onCategoryChange,
   onExpressionChange,
   onHoverProject,
   onSelectProject,
   onJumpToProjects,
 }: ChapterOverlayProps) {
-  const filteredProjects = useMemo(() => {
-    if (activeCategory === 'All') return PORTFOLIO.projects;
-    return PORTFOLIO.projects.filter((p) => p.category === activeCategory);
-  }, [activeCategory]);
-
-  const countFor = (cat: ProjectCategory) =>
-    cat === 'All'
-      ? PORTFOLIO.projects.length
-      : PORTFOLIO.projects.filter((p) => p.category === cat).length;
-
   return (
     <main className="scroll-track">
       {/* Chapter 0: Index Courtyard (Unseen serif-italic + sans composition) */}
@@ -55,85 +46,31 @@ export function ChapterOverlay({
           <p className="body-copy" style={{ marginTop: '1.15rem' }}>
             {PORTFOLIO.role} — {PORTFOLIO.tagline}
           </p>
-          <button
-            type="button"
-            className="unseen-cta-pill interactive"
-            onClick={onJumpToProjects}
-          >
-            <span>View selected work</span>
-            <span aria-hidden="true">↘</span>
-          </button>
-        </div>
-      </section>
-
-      {/* Chapter 1: Selected Projects (Unseen Colonnade Hall + Pill Filter Bar + 2-Column Showcase) */}
-      <section id="chapter-1" className="chapter-section projects-hall">
-        <div
-          className={`projects-shell chapter-content ${
-            activeChapter === 1 ? 'active' : ''
-          }`}
-        >
-          <h2 className="display-title">Selected Projects</h2>
-
-          <div
-            className="filter-pill-bar interactive"
-            role="tablist"
-            aria-label="Filter projects by discipline"
-          >
-            {PROJECT_CATEGORIES.map((cat) => {
-              const active = activeCategory === cat;
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  className={`filter-pill ${active ? 'active' : ''}`}
-                  onClick={() => onCategoryChange(cat)}
-                >
-                  {cat}
-                  <sup>{countFor(cat)}</sup>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="unseen-projects-grid interactive">
-            {filteredProjects.map((project) => (
-              <button
-                key={project.id}
-                type="button"
-                className="unseen-project-card"
-                onMouseEnter={() => onHoverProject(project.id)}
-                onMouseLeave={() => onHoverProject(null)}
-                onClick={() => onSelectProject(project.id)}
-              >
-                <div
-                  className="unseen-project-preview"
-                  style={{
-                    background: `radial-gradient(circle at 52% 45%, ${project.accentColor}, ${project.secondaryColor} 78%)`,
-                  }}
-                >
-                  <span className="unseen-preview-tag">
-                    {project.stack.slice(0, 2).join(' · ')}
-                  </span>
-                  <span className="unseen-preview-tag">{project.year}</span>
-                </div>
-
-                <div className="unseen-project-caption">
-                  <div>
-                    <div className="unseen-project-title">{project.title}</div>
-                    <div className="unseen-project-role">{project.role}</div>
-                  </div>
-                  <span className="unseen-arrow" aria-hidden="true">
-                    ↘
-                  </span>
-                </div>
+          <div className="hero-actions">
+            <button
+              type="button"
+              className="unseen-cta-pill interactive"
+              onClick={onJumpToProjects}
+            >
+              <span>View selected work</span>
+              <span aria-hidden="true">↘</span>
+            </button>
+            {onGreet && (
+              <button type="button" className="unseen-cta-pill interactive" onClick={onGreet}>
+                Say hi
               </button>
-            ))}
+            )}
           </div>
         </div>
       </section>
+
+      <SelectedProjects
+        active={activeChapter === 1}
+        activeCategory={activeCategory}
+        onCategoryChange={onCategoryChange}
+        onHoverProject={onHoverProject}
+        onSelectProject={onSelectProject}
+      />
 
       {/* Chapter 2: About & Craft (Close-up of Voxel Avatar + Live-Typing scene.ts Panel) */}
       <section id="chapter-2" className="chapter-section">
@@ -149,6 +86,7 @@ export function ChapterOverlay({
 
           <ExpressionSwitcher
             expression={expression}
+            expressions={expressionOrder}
             onChange={onExpressionChange}
           />
 

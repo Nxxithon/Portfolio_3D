@@ -1,4 +1,12 @@
-export type AvatarExpression = 'neutral' | 'warmSmile' | 'amusedSmirk';
+export type AvatarExpression =
+  | 'neutral'
+  | 'warmSmile'
+  | 'amusedSmirk'
+  | 'focused'
+  | 'excited'
+  | 'playfulWink';
+
+export type AvatarPose = 'chill' | 'wave' | 'present' | 'devMode' | 'thinking';
 
 export type ProjectCategory = 'All' | 'WebGL' | 'Frontend' | 'Systems';
 
@@ -56,6 +64,15 @@ export const EXPRESSION_ORDER: ReadonlyArray<AvatarExpression> = [
   'amusedSmirk',
 ];
 
+export const ILLUSTRATED_EXPRESSION_ORDER: ReadonlyArray<AvatarExpression> = [
+  'neutral',
+  'warmSmile',
+  'amusedSmirk',
+  'focused',
+  'excited',
+  'playfulWink',
+];
+
 export const EXPRESSION_META: Record<
   AvatarExpression,
   { label: string; command: string }
@@ -71,6 +88,18 @@ export const EXPRESSION_META: Record<
   amusedSmirk: {
     label: 'Amused Smirk',
     command: 'mood.set("amusedSmirk")',
+  },
+  focused: {
+    label: 'Focused',
+    command: 'mood.set("focused")',
+  },
+  excited: {
+    label: 'Excited',
+    command: 'mood.set("excited")',
+  },
+  playfulWink: {
+    label: 'Playful Wink',
+    command: 'mood.set("playfulWink")',
   },
 };
 

@@ -1,16 +1,17 @@
 import {
   EXPRESSION_META,
-  EXPRESSION_ORDER,
   type AvatarExpression,
 } from '../data/portfolio';
 
 interface ExpressionSwitcherProps {
   expression: AvatarExpression;
+  expressions: ReadonlyArray<AvatarExpression>;
   onChange: (next: AvatarExpression) => void;
 }
 
 export function ExpressionSwitcher({
   expression,
+  expressions,
   onChange,
 }: ExpressionSwitcherProps) {
   return (
@@ -19,7 +20,7 @@ export function ExpressionSwitcher({
       role="group"
       aria-label="Character expression controls"
     >
-      {EXPRESSION_ORDER.map((expr) => {
+      {expressions.map((expr) => {
         const meta = EXPRESSION_META[expr];
         const active = expression === expr;
         return (
